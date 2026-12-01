@@ -116,7 +116,7 @@ export default function Dashboard() {
     router.push({ pathname: '/client/new', params: {
       name: e.name, phone: e.phone ?? '', email: e.email ?? '', enquiry: e.id,
       // One answer per line, so the client's notes read like the form did
-      notes: `Website enquiry (${SOURCE[e.source]}, ${format(new Date(e.created_at), 'd MMM yyyy')})\n${answersToText(parseAnswers(e.message))}`.slice(0, 2000),
+      notes: `Website enquiry (${SOURCE[e.source]}, ${format(new Date(e.created_at), 'd MMM yyyy')})\n${answersToText(parseAnswers(e.message))}`.slice(0, 5000),
     } });
   }
 
