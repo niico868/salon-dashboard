@@ -140,7 +140,7 @@ export default function CalendarTab() {
               actionLabel="Book this day" onAction={() => router.push(`/appointment/new?date=${selected}`)} />
           )}
           renderItem={({ item: a }) => (
-            <ListRow title={a.client_name} subtitle={Number(a.price) > 0 ? `${a.service_name} · ${TTD(Number(a.price))}` : a.service_name}
+            <ListRow title={a.client_name} subtitle={[a.service_name, Number(a.price) > 0 && TTD(Number(a.price)), a.notes?.startsWith('[Website]') && 'Booked online, tap for their notes'].filter(Boolean).join(' · ')}
               left={<TimeBadge date={new Date(a.starts_at)} />}
               right={<BookingChip a={a} />}
               accent={COLOR[a.status]}

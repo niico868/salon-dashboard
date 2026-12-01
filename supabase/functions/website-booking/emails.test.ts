@@ -42,6 +42,19 @@ test('enquiry: confirmation and a readable alert', () => {
   assert.equal(s.subject, 'VIP consultation request: Ana Lee');
   assert.ok(s.text.includes('Phone: not given'));
   assert.ok(s.text.includes('Preferred contact: WhatsApp\nGoals: Fat loss, Toning'), s.text);
+  assert.ok(!s.text.includes('VIP consultation request.'), 'the heading part is not repeated as an answer');
+});
+
+test('spa alert: every answer is its own row, bold label on the left, answer on the right', () => {
+  const s = spaEmail({ ...enquiry, message: 'VIP consultation request. Preferred contact: WhatsApp. Health: Pregnant? No; Surgery? Yes (knee)' }, M);
+  assert.match(s.html, /font-weight:bold[^>]*>Name:<\/td><td[^>]*>Ana Lee<\/td>/);
+  assert.match(s.html, /font-weight:bold[^>]*>Preferred contact:<\/td><td[^>]*>WhatsApp<\/td>/);
+  assert.match(s.html, />Health:<\/td><td[^>]*>Pregnant\? No\nSurgery\? Yes \(knee\)<\/td>/);
+  assert.ok(s.html.includes('Their answers'));
+  assert.ok(s.text.includes('Health: Pregnant? No\n  Surgery? Yes (knee)'), s.text);
+
+  const plain = spaEmail({ ...enquiry, source: 'contact', message: 'Do you open on Mondays?' }, M);
+  assert.match(plain.html, />Message:<\/td><td[^>]*>Do you open on Mondays\?<\/td>/);
 });
 
 test('TEST_RECIPIENT redirects only the client copy', () => {

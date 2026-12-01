@@ -4,6 +4,7 @@ import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import ActionPill from '../../components/ActionPill';
+import AnswerList from '../../components/AnswerList';
 import { Text } from '../../components/AppText';
 import Avatar from '../../components/Avatar';
 import BookingChip from '../../components/BookingChip';
@@ -17,13 +18,19 @@ import { SkeletonList } from '../../components/Skeleton';
 import StatusChip from '../../components/StatusChip';
 import { useToast } from '../../components/Toast';
 import { Body, Small } from '../../components/Typography';
+import { isFormAnswers, parseAnswers } from '../../lib/answers';
 import { shareAppointmentInvoice, shareClientStatement } from '../../lib/invoice';
 import { haptic } from '../../lib/motion';
 import { TTD } from '../../lib/money';
 import { waLink } from '../../lib/phone';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
-import type { AppointmentBalance, Client, ClientMessage, MessageKind } from '../../lib/types';
+import type { AppointmentBalance, Client, ClientMessage, Enquiry, MessageKind } from '../../lib/types';
+
+const FORM: Record<Enquiry['source'], string> = {
+  contact: 'Contact form', consultation: 'VIP consultation form', 'treatment-finder': 'Treatment finder', visit: 'Visiting Trinidad form', other: 'Website form',
+};
+const RECENT_DAYS = 90; // website answers stay on the profile for this long, then the notes keep the record
 
 const MESSAGE_LABEL: Record<MessageKind, string> = {
   reminder_2d: 'Reminder (2 days before)', reminder_1d: 'Reminder (day before)', aftercare: 'Aftercare',
@@ -37,6 +44,7 @@ export default function ClientProfile() {
   const [visits, setVisits] = useState<AppointmentBalance[]>([]);
   const [loadError, setLoadError] = useState(false);
   const [messages, setMessages] = useState<ClientMessage[]>([]);
+  const [forms, setForms] = useState<Enquiry[]>([]);
   const [now, setNow] = useState(0); // when the visits were loaded, to split upcoming from past
 
   const load = useCallback(async () => {
@@ -53,6 +61,11 @@ export default function ClientProfile() {
     const mr = await supabase.from('client_messages').select('id, kind, channel, status, error, created_at')
       .eq('client_id', id).order('created_at', { ascending: false }).limit(10);
     setMessages(mr.error ? [] : (mr.data as ClientMessage[]));
+    // What they filled in on the website lately (VIP consultation, treatment finder...)
+    const since = new Date(Date.now() - RECENT_DAYS * 864e5).toISOString();
+    const er = await supabase.from('enquiries').select('*').eq('client_id', id).gte('created_at', since)
+      .order('created_at', { ascending: false }).limit(3);
+    setForms(er.error ? [] : (er.data as Enquiry[]));
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -117,9 +130,17 @@ export default function ClientProfile() {
             </View>
           )}
           {c.preferences && <View style={s.noteBlock}><Small>Preferences</Small><Body>{c.preferences}</Body></View>}
-          {c.notes && <View style={s.noteBlock}><Small>Notes</Small><Body>{c.notes}</Body></View>}
+          {c.notes && <View style={s.noteBlock}><Small>Notes</Small><Notes text={c.notes} /></View>}
         </Card>
       )}
+
+      {forms.length > 0 && <SectionHeader title="From the website" count={forms.length} />}
+      {forms.map((e) => (
+        <Card key={e.id} style={{ gap: space.sm }}>
+          <Small>{FORM[e.source]} · {format(new Date(e.created_at), 'EEEE d MMM, h:mm a')}</Small>
+          <AnswerList answers={parseAnswers(e.message)} limit={6} />
+        </Card>
+      ))}
 
       {upcoming.length > 0 && <SectionHeader title="Coming up" count={upcoming.length} />}
       {upcoming.map((v) => (
@@ -185,3 +206,13 @@ const s = StyleSheet.create({
   pdf: { alignItems: 'center', gap: 2, padding: 8, borderRadius: radius.md, backgroundColor: colors.blush, minWidth: 64 },
   pdfText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 13 },
 });
+
+// Notes saved from a website form show as a label / answer list; anything else as written
+function Notes({ text }: { text: string }) {
+  const lines = text.split('\n');
+  const answers = parseAnswers(lines.slice(1).join('\n'));
+  if (lines[0].startsWith('Website enquiry') && isFormAnswers(answers)) {
+    return <View style={{ gap: space.xs }}><Body>{lines[0]}</Body><AnswerList answers={answers} /></View>;
+  }
+  return <Body>{text}</Body>;
+}
