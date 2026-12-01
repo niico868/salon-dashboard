@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarChart } from 'react-native-gifted-charts';
 import ActionPill from '../../components/ActionPill';
 import AnimatedNumber from '../../components/AnimatedNumber';
+import AnswerList from '../../components/AnswerList';
 import { Text } from '../../components/AppText';
 import Avatar from '../../components/Avatar';
 import BookingChip from '../../components/BookingChip';
@@ -24,6 +25,7 @@ import StatusChip from '../../components/StatusChip';
 import TimeBadge from '../../components/TimeBadge';
 import { useToast } from '../../components/Toast';
 import { Body, Label, Small } from '../../components/Typography';
+import { answersToText, parseAnswers } from '../../lib/answers';
 import { Birthday, birthdayMessage, birthdaysWithin } from '../../lib/birthdays';
 import { TTD } from '../../lib/money';
 import { waLink } from '../../lib/phone';
@@ -113,7 +115,8 @@ export default function Dashboard() {
   function addAsClient(e: Enquiry) {
     router.push({ pathname: '/client/new', params: {
       name: e.name, phone: e.phone ?? '', email: e.email ?? '', enquiry: e.id,
-      notes: `Website enquiry (${SOURCE[e.source]}): ${e.message}`.slice(0, 500),
+      // One answer per line, so the client's notes read like the form did
+      notes: `Website enquiry (${SOURCE[e.source]}, ${format(new Date(e.created_at), 'd MMM yyyy')})\n${answersToText(parseAnswers(e.message))}`.slice(0, 5000),
     } });
   }
 
@@ -180,7 +183,7 @@ export default function Dashboard() {
                 </View>
                 <StatusChip status="website" label={e.client_id ? 'Client' : 'New'} />
               </View>
-              {!!e.message && <Body numberOfLines={5}>{e.message}</Body>}
+              <AnswerList answers={parseAnswers(e.message)} limit={5} />
               <View style={s.actions}>
                 {e.phone ? (
                   <ActionPill label="WhatsApp" icon="logo-whatsapp" tone="whatsapp"

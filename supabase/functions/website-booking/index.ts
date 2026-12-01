@@ -191,7 +191,7 @@ Deno.serve(async (req) => {
         (name.length < 2 || name.length > 100) && 'name',
         phone && !/^\d{7,15}$/.test(phone.replace(/\D/g, '')) && 'phone',
         (!EMAIL.test(email) || email.length > 200) && 'email',
-        message.length > 2000 && 'message',
+        message.length > 5000 && 'message',
       ].filter(Boolean);
       if (problems.length) return reply(400, { error: `Please check: ${problems.join(', ')}` });
 

@@ -4,6 +4,7 @@ import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Share, StyleSheet, View } from 'react-native';
 import ActionPill from '../../components/ActionPill';
+import AnswerList from '../../components/AnswerList';
 import { Text } from '../../components/AppText';
 import Avatar from '../../components/Avatar';
 import BookingChip from '../../components/BookingChip';
@@ -18,6 +19,7 @@ import StatusChip from '../../components/StatusChip';
 import TimeSlotPicker from '../../components/TimeSlotPicker';
 import { useToast } from '../../components/Toast';
 import { Body, Heading, Small } from '../../components/Typography';
+import { parseAnswers, type Answer } from '../../lib/answers';
 import { confirmBookingTime } from '../../lib/bookingChecks';
 import { outsideHoursMessage } from '../../lib/hours';
 import { shareAppointmentInvoice } from '../../lib/invoice';
@@ -27,8 +29,11 @@ import { cancelAppointmentReminder, scheduleAppointmentReminder } from '../../li
 import { waLink } from '../../lib/phone';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, space } from '../../lib/theme';
-import type { AppointmentBalance, AppointmentStatus, Payment } from '../../lib/types';
+import type { AppointmentBalance, AppointmentStatus, Enquiry, Payment } from '../../lib/types';
 
+const FORM: Record<Enquiry['source'], string> = {
+  contact: 'contact form', consultation: 'VIP consultation', 'treatment-finder': 'treatment finder', visit: 'visiting Trinidad', other: 'website form',
+};
 const METHOD: Record<string, string> = { cash: 'Cash', card: 'Card', transfer: 'Bank transfer', online: 'Online link' };
 const DONE_MESSAGE: Record<AppointmentStatus, string> = {
   completed: 'Marked as done', no_show: 'Marked as no-show', cancelled: 'Booking cancelled', booked: 'Back to booked',
@@ -44,6 +49,7 @@ export default function AppointmentDetail() {
   const [savingTime, setSavingTime] = useState(false);
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState<string | null>(null);
+  const [form, setForm] = useState<Enquiry | null>(null); // the client's latest website form, if recent
 
   const load = useCallback(async () => {
     const [ar, pr] = await Promise.all([
@@ -56,6 +62,12 @@ export default function AppointmentDetail() {
     setPays((pr.data as Payment[]) ?? []);
     const { data: client } = await supabase.from('clients').select('phone').eq('id', ar.data.client_id).maybeSingle();
     setPhone(client?.phone ?? null);
+    // Their answers from a website form (VIP consultation, treatment finder...) in the 90 days before this visit
+    const before = new Date(ar.data.starts_at);
+    const { data: forms } = await supabase.from('enquiries').select('*').eq('client_id', ar.data.client_id)
+      .gte('created_at', new Date(before.getTime() - 90 * 864e5).toISOString()).lte('created_at', before.toISOString())
+      .order('created_at', { ascending: false }).limit(1);
+    setForm((forms?.[0] as Enquiry) ?? null);
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
 
@@ -136,10 +148,11 @@ export default function AppointmentDetail() {
           <Ionicons name="time-outline" size={20} color={colors.primary} />
           <Body style={{ flex: 1 }}>{format(start, 'h:mm a')} to {format(end, 'h:mm a')}</Body>
         </View>
-        {!!a.notes && (
-          <View style={s.when}>
-            <Ionicons name="document-text-outline" size={20} color={colors.primary} />
-            <Body style={{ flex: 1 }}>{a.notes}</Body>
+        {!!a.notes && <BookingNotes notes={a.notes} />}
+        {form && (
+          <View style={{ gap: space.xs }}>
+            <Small>Their {FORM[form.source]} answers · {format(new Date(form.created_at), 'd MMM')}</Small>
+            <AnswerList answers={parseAnswers(form.message)} limit={5} />
           </View>
         )}
         <View style={s.actions}>
@@ -236,3 +249,19 @@ const s = StyleSheet.create({
   payment: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.sm, borderTopWidth: 1, borderTopColor: colors.border },
   twoUp: { flexDirection: 'row', gap: space.sm },
 });
+
+// Notes on the booking. "[Website]" means the client booked online; what they typed shows as a list
+function BookingNotes({ notes }: { notes: string }) {
+  const web = notes.startsWith('[Website]');
+  const text = notes.replace(/^\[Website\]\s*/, '');
+  const answers: Answer[] = parseAnswers(text, 'Notes');
+  return (
+    <View style={{ gap: space.xs }}>
+      <View style={s.when}>
+        <Ionicons name={web ? 'globe-outline' : 'document-text-outline'} size={20} color={colors.primary} />
+        <Body style={{ flex: 1 }}>{web ? 'Booked on the website' : 'Notes'}</Body>
+      </View>
+      {answers.length > 0 && <AnswerList answers={answers} />}
+    </View>
+  );
+}
