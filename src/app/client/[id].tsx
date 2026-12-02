@@ -33,7 +33,8 @@ const FORM: Record<Enquiry['source'], string> = {
 const RECENT_DAYS = 90; // website answers stay on the profile for this long, then the notes keep the record
 
 const MESSAGE_LABEL: Record<MessageKind, string> = {
-  reminder_2d: 'Reminder (2 days before)', reminder_1d: 'Reminder (day before)', aftercare: 'Aftercare',
+  reminder_2d: 'Reminder (2 days before)', reminder_1d: 'Reminder (day before)', moved: 'Booking moved',
+  cancelled: 'Booking cancelled', aftercare: 'Aftercare',
   checkin_1w: '1-week check-in', rebook_1m: 'Rebooking offer (1 month)', rebook_2m: 'Rebooking offer (2 months)', birthday: 'Birthday wishes',
 };
 
