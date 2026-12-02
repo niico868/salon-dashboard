@@ -428,7 +428,7 @@ const s = StyleSheet.create({
   section: { gap: space.md, marginTop: space.sm },
   axis: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  name: { fontFamily: fonts.bodyBold, fontSize: 17 },
+  name: { fontFamily: fonts.detailSemi, fontSize: 17 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
   enquiry: { borderLeftWidth: 5, borderLeftColor: colors.rose },
   cake: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' },

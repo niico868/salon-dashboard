@@ -26,6 +26,9 @@ export const F = {
   bodyMedium: 'Lato_500Medium',
   bodySemi: 'Lato_600SemiBold',
   bodyBold: 'Lato_700Bold',
+  detail: 'Lora_400Regular',          // details: sentences, descriptions, names and labels
+  detailMedium: 'Lora_500Medium',
+  detailSemi: 'Lora_600SemiBold',
 };
 
 export const colors = {
@@ -79,6 +82,11 @@ export const fonts = {
   bodyMedium: F.bodyMedium,
   bodySemi: F.bodySemi,
   bodyBold: F.bodyBold,
+  // Signature pairing: Great Vibes welcome, Playfair headings, Lora details, Lato for money,
+  // times, buttons and anything typed, because Lato's numbers sit level and line up in columns
+  detail: F.detail,
+  detailMedium: F.detailMedium,
+  detailSemi: F.detailSemi,
 };
 
 // Sizes are a little larger than usual so everything is easy to read at a glance
@@ -86,10 +94,10 @@ export const type = {
   greeting: { fontFamily: fonts.script, fontSize: 40, lineHeight: 52, color: colors.gold },
   title: { fontFamily: fonts.title, fontSize: 26, lineHeight: 32, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
   heading: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
-  body: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.text },
-  bodyStrong: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 24, color: colors.text },
-  label: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20, color: colors.textMuted },
-  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+  body: { fontFamily: fonts.detail, fontSize: 17, lineHeight: 25, color: colors.text },
+  bodyStrong: { fontFamily: fonts.detailSemi, fontSize: 17, lineHeight: 25, color: colors.text },
+  label: { fontFamily: fonts.detailMedium, fontSize: 15, lineHeight: 21, color: colors.textMuted },
+  small: { fontFamily: fonts.detail, fontSize: 14, lineHeight: 20, color: colors.textMuted },
   // Lato, because Playfair's old-style numerals make 0.00 look like o.oo
   number: { fontFamily: fonts.bodyBold, fontSize: 24, lineHeight: 30, color: colors.text },
 };

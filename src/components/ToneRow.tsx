@@ -27,7 +27,7 @@ export default function ToneRow({ label, value, tone = 'neutral' }:
 const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 10, paddingHorizontal: space.md,
     borderRadius: radius.md, borderLeftWidth: 4 },
-  label: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.textSoft, flexShrink: 1 },
+  label: { fontFamily: fonts.detailMedium, fontSize: 16, color: colors.textSoft, flexShrink: 1 },
   bar: { flex: 1, minWidth: 12, height: 2, borderRadius: 1 },
   value: { fontFamily: fonts.bodyBold, fontSize: 17, textAlign: 'right' },
 });
