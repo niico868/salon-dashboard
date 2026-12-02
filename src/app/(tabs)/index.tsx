@@ -44,12 +44,12 @@ const UPCOMING_SHOWN = 3;
 
 // Home's sections, in order. `short` is the name used in the floating bar's links back.
 type Key = 'attention' | 'today' | 'earnings' | 'upcoming' | 'week';
-const SECTIONS: Record<Key, { title: string; short: string }> = {
-  attention: { title: 'Needs your attention', short: 'Attention' },
-  today: { title: 'Today', short: 'Today' },
-  earnings: { title: 'Earnings', short: 'Earnings' },
-  upcoming: { title: 'Upcoming', short: 'Upcoming' },
-  week: { title: 'This week', short: 'This week' },
+const SECTIONS: Record<Key, { title: string; short: string; subtitle: string }> = {
+  attention: { title: 'Attention', short: 'Attention', subtitle: 'Website bookings and messages' },
+  today: { title: 'Today', short: 'Today', subtitle: 'Bookings and appointments' },
+  earnings: { title: 'Earnings', short: 'Earnings', subtitle: "What you've collected today and this week" },
+  upcoming: { title: 'Upcoming', short: 'Upcoming', subtitle: 'Bookings and appointments' },
+  week: { title: 'This week', short: 'This week', subtitle: 'Money collected and still to collect from each day' },
 };
 
 // Chart's left-hand amounts: 1500 reads as 1.5k so the numbers stay narrow
@@ -80,7 +80,9 @@ export default function Dashboard() {
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
   const [birthdayDiscount, setBirthdayDiscount] = useState<number | undefined>(); // undefined = the usual discount
   const [allEnquiries, setAllEnquiries] = useState(false);
-  const [collapsed, setCollapsed] = useState({ attention: false, today: false });
+  // Every Home section can be folded away with its round arrow button
+  const [collapsed, setCollapsed] = useState<Record<Key, boolean>>(
+    { attention: false, today: false, earnings: false, upcoming: false, week: false });
 
   // Scroll tracking for the floating bar: where each section starts, and which one is at the top
   const scrollRef = useRef<ScrollView>(null);
@@ -212,13 +214,16 @@ export default function Dashboard() {
 
   function jump(key: string) {
     const k = key as Key;
-    if (k === 'attention' || k === 'today') setCollapsed((c) => ({ ...c, [k]: false }));
+    setCollapsed((c) => (c[k] ? { ...c, [k]: false } : c));
     const top = sectionTop.current[k];
     if (top == null) return;
     scrollRef.current?.scrollTo({ y: Math.max(0, top - barHeight.current), animated: true });
   }
 
-  const toggle = (k: 'attention' | 'today') => setCollapsed((c) => ({ ...c, [k]: !c[k] }));
+  const toggle = (k: Key) => setCollapsed((c) => ({ ...c, [k]: !c[k] }));
+  // Props each section header shares: its title, description and fold button
+  const head = (k: Key) => ({ title: SECTIONS[k].title, subtitle: SECTIONS[k].subtitle,
+    collapsed: collapsed[k], onToggle: () => toggle(k) });
   const currentIndex = view.current ? order.indexOf(view.current) : -1;
   const bar = loaded && !loadError ? (
     <StickySectionBar visible={view.bar} date={format(new Date(), 'EEEE d MMMM')}
@@ -248,8 +253,7 @@ export default function Dashboard() {
         <>
           {attention > 0 && (
           <View {...section('attention')}>
-          <SectionHeader title={SECTIONS.attention.title} count={attention}
-            collapsed={collapsed.attention} onToggle={() => toggle('attention')} />
+          <SectionHeader {...head('attention')} count={attention} />
           {!collapsed.attention && (
           <>
 
@@ -345,9 +349,8 @@ export default function Dashboard() {
           )}
 
           <View {...section('today')}>
-          <SectionHeader title={SECTIONS.today.title} count={activeToday.length}
-            actionLabel="Open calendar" onAction={() => router.push('/calendar')}
-            collapsed={collapsed.today} onToggle={() => toggle('today')} />
+          <SectionHeader {...head('today')} count={activeToday.length}
+            actionLabel="Open calendar" onAction={() => router.push('/calendar')} />
           {collapsed.today ? null : todayList.length === 0 ? (
             <Card style={{ padding: 0 }}>
               <EmptyState icon="sunny-outline" title="No bookings today" message="Enjoy the quiet, or add a booking."
@@ -366,7 +369,8 @@ export default function Dashboard() {
           </View>
 
           <View {...section('earnings')}>
-          <SectionHeader title={SECTIONS.earnings.title} subtitle="What you've taken today and this week" />
+          <SectionHeader {...head('earnings')} />
+          {!collapsed.earnings && (
           <Card style={s.hero}>
             <Label>Taken today</Label>
             <AnimatedNumber value={today?.actual ?? 0} format={TTD} style={[s.heroValue, (today?.actual ?? 0) > 0 && { color: colors.success }]} />
@@ -376,12 +380,12 @@ export default function Dashboard() {
                 tone={(week?.actual ?? 0) > 0 ? 'earned' : 'neutral'} />
             </View>
           </Card>
+          )}
           </View>
 
           <View {...section('upcoming')}>
-          <SectionHeader title={SECTIONS.upcoming.title} subtitle="Bookings and appointments"
-            actionLabel="See all" onAction={() => router.push('/calendar')} />
-          {upcoming.length === 0
+          <SectionHeader {...head('upcoming')} actionLabel="See all" onAction={() => router.push('/calendar')} />
+          {collapsed.upcoming ? null : upcoming.length === 0
             ? <Body style={{ color: colors.textMuted }}>Nothing booked for the next 7 days.</Body>
             : upcoming.map((a) => (
               <ListRow key={a.id} title={a.client_name} subtitle={`${format(new Date(a.starts_at), 'EEEE d MMM')} · ${a.service_name}`}
@@ -392,8 +396,8 @@ export default function Dashboard() {
 
           {hasWeekData && (
           <View {...section('week')}>
-          <SectionHeader title={SECTIONS.week.title} subtitle="Money collected and still to collect, each day"
-            actionLabel="Sales details" onAction={() => router.push('/sales')} />
+          <SectionHeader {...head('week')} actionLabel="Sales details" onAction={() => router.push('/sales')} />
+          {!collapsed.week && (
           <Card>
             <Small>{week?.bookings ?? 0} booking{week?.bookings === 1 ? '' : 's'} this week</Small>
             <Text style={s.axis}>Amount (TT$)</Text>
@@ -407,6 +411,7 @@ export default function Dashboard() {
               <View style={s.legendItem}><View style={[s.dot, { backgroundColor: colors.chartDue }]} /><Small>Still to collect</Small></View>
             </View>
           </Card>
+          )}
           </View>
           )}
         </>
