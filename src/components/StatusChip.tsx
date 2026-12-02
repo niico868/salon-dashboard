@@ -16,7 +16,12 @@ const LOOK: Record<ChipStatus, { label: string; fg: string; bg: string }> = {
   no_show:   { label: 'No-show',   fg: colors.danger,  bg: colors.dangerBg },
   cancelled: { label: 'Cancelled', fg: colors.neutral, bg: colors.neutralBg },
   price_needed: { label: 'Price needed', fg: colors.warning, bg: colors.warningBg },
-  website:   { label: 'Website',   fg: colors.primaryBright, bg: colors.blush },
+  website:   { label: 'Website',   fg: colors.primary, bg: colors.blush },
+};
+
+// Plain words for a booking's status, for screen-reader labels
+export const STATUS_WORD: Record<string, string> = {
+  booked: 'upcoming', completed: 'done', cancelled: 'cancelled', no_show: 'no-show',
 };
 
 export default function StatusChip({ status, label }: { status: ChipStatus; label?: string }) {

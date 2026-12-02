@@ -13,7 +13,7 @@ export const C = {
   muted: '#6F605E',       // hints and labels (dark enough to read easily)
   border: '#EBDEDC',
   gold: '#996516',        // script accents (greeting), like the website
-  green: '#2E7D32',       // money received
+  green: '#2A732E',       // money received (deep enough to read on its light green chip)
   danger: '#B00020',
 };
 
@@ -26,6 +26,9 @@ export const F = {
   bodyMedium: 'Lato_500Medium',
   bodySemi: 'Lato_600SemiBold',
   bodyBold: 'Lato_700Bold',
+  detail: 'Lora_400Regular',          // details: sentences, descriptions, names and labels
+  detailMedium: 'Lora_500Medium',
+  detailSemi: 'Lora_600SemiBold',
 };
 
 export const colors = {
@@ -41,10 +44,10 @@ export const colors = {
   textSoft: C.taupe,
   textMuted: C.muted,
   textOnPrimary: '#FFFFFF',
-  placeholder: '#9A8B89',
+  placeholder: '#7F706E',   // example text in empty boxes: lighter than typed text, still easy to read
   border: C.border,
   gold: C.gold,
-  success: '#2E7D32',
+  success: C.green,
   successBg: '#E6F2E6',
   warning: '#9A5B00',
   warningBg: '#FBEFD9',
@@ -52,8 +55,22 @@ export const colors = {
   dangerBg: '#FBE4E6',
   neutral: '#6B6B6B',
   neutralBg: '#EFEDEC',
-  chartReceived: '#2E7D32',
-  chartDue: C.rose,
+  chartReceived: C.primary, // collected money: the brand's rose-red at the bottom of each bar
+  chartDue: '#D4767F',      // still to collect: a pink that still reads on white (3:1)
+  // Money rows: a hint of colour joins a label on the left to its amount on the right
+  collect: '#B3261E',       // still to collect / owed (red, 5.9:1 on its band)
+  collectBg: '#FDF1F1',
+  collectLine: '#E4A0A4',
+  earnedBg: '#F0F7F0',      // money taken (text uses success green, 5.4:1 on this band)
+  earnedLine: '#9CCB9F',
+  closedDay: '#7F706E',     // calendar dates when the salon is closed (still tappable)
+  outsideMonth: '#A89997',  // calendar dates from the next or previous month
+  freeBg: '#F3F9EE',        // free time in the day view
+  freeBorder: '#A5D6A7',
+  freeText: '#3E7B27',
+  gridHalf: '#F6EEEC',      // half-hour line in the day view
+  whatsappBg: '#E3F4E7',
+  whatsappText: '#1E7A3C',
   overlay: 'rgba(29,26,25,0.45)',
 };
 
@@ -65,6 +82,11 @@ export const fonts = {
   bodyMedium: F.bodyMedium,
   bodySemi: F.bodySemi,
   bodyBold: F.bodyBold,
+  // Signature pairing: Great Vibes welcome, Playfair headings, Lora details, Lato for money,
+  // times, buttons and anything typed, because Lato's numbers sit level and line up in columns
+  detail: F.detail,
+  detailMedium: F.detailMedium,
+  detailSemi: F.detailSemi,
 };
 
 // Sizes are a little larger than usual so everything is easy to read at a glance
@@ -72,10 +94,10 @@ export const type = {
   greeting: { fontFamily: fonts.script, fontSize: 40, lineHeight: 52, color: colors.gold },
   title: { fontFamily: fonts.title, fontSize: 26, lineHeight: 32, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
   heading: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
-  body: { fontFamily: fonts.body, fontSize: 17, lineHeight: 24, color: colors.text },
-  bodyStrong: { fontFamily: fonts.bodyBold, fontSize: 17, lineHeight: 24, color: colors.text },
-  label: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 20, color: colors.textMuted },
-  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 19, color: colors.textMuted },
+  body: { fontFamily: fonts.detail, fontSize: 17, lineHeight: 25, color: colors.text },
+  bodyStrong: { fontFamily: fonts.detailSemi, fontSize: 17, lineHeight: 25, color: colors.text },
+  label: { fontFamily: fonts.detailMedium, fontSize: 15, lineHeight: 21, color: colors.textMuted },
+  small: { fontFamily: fonts.detail, fontSize: 14, lineHeight: 20, color: colors.textMuted },
   // Lato, because Playfair's old-style numerals make 0.00 look like o.oo
   number: { fontFamily: fonts.bodyBold, fontSize: 24, lineHeight: 30, color: colors.text },
 };

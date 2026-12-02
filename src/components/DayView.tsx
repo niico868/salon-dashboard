@@ -2,6 +2,7 @@ import { differenceInMinutes, format, isToday, setHours, setMinutes, startOfDay 
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 import { colors, fonts, hours as salonHours, radius } from '../lib/theme';
+import { STATUS_WORD } from './StatusChip';
 import type { AppointmentBalance } from '../lib/types';
 
 const OPEN_HOUR = salonHours.open, CLOSE_HOUR = salonHours.close;  // free time is only counted inside these
@@ -83,7 +84,9 @@ export default function DayView({ date, appts, onPressAppt, onPressSlot }: Props
             <View style={s.slots}>
               {[0, 30].map((m) => (
                 <Pressable key={m} style={[s.slot, m === 30 && s.half]}
-                  onPress={() => onPressSlot(setMinutes(setHours(day, h), m))} />
+                  onPress={() => onPressSlot(setMinutes(setHours(day, h), m))}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Book ${format(setMinutes(setHours(day, h), m), 'h:mm a')}`} />
               ))}
             </View>
           </View>
@@ -97,6 +100,8 @@ export default function DayView({ date, appts, onPressAppt, onPressSlot }: Props
           ))}
           {layout(items).map(({ start, end, a, col, cols }) => (
             <Pressable key={a.id} onPress={() => onPressAppt(a.id)}
+              accessibilityRole="button"
+              accessibilityLabel={`${format(new Date(a.starts_at), 'h:mm a')}, ${a.client_name}, ${a.service_name}, ${STATUS_WORD[a.status] ?? a.status}`}
               style={[s.appt, {
                 top: top(start) + 1, height: Math.max(top(end) - top(start) - 2, 24),
                 left: `${(col / cols) * 100}%`, width: `${100 / cols}%`, borderLeftColor: COLOR[a.status as keyof typeof COLOR],
@@ -126,14 +131,14 @@ const s = StyleSheet.create({
   hourLabel: { width: LABEL_W, textAlign: 'right', paddingRight: 8, fontSize: 13, color: colors.textMuted, marginTop: -8 },
   slots: { flex: 1, borderTopWidth: 1, borderTopColor: colors.border, marginRight: 8 },
   slot: { flex: 1 },
-  half: { borderTopWidth: 1, borderTopColor: '#F6EEEC' },
+  half: { borderTopWidth: 1, borderTopColor: colors.gridHalf },
   lane: { position: 'absolute', top: 0, bottom: 0, left: LABEL_W, right: 8, pointerEvents: 'box-none' },
   gap: { position: 'absolute', left: 0, right: 0, pointerEvents: 'none', borderRadius: radius.sm, borderWidth: 1, borderStyle: 'dashed',
-    borderColor: '#A5D6A7', backgroundColor: '#F3F9EE', justifyContent: 'center', alignItems: 'center' },
-  gapText: { color: '#3E7B27', fontSize: 14, fontWeight: '600' },
+    borderColor: colors.freeBorder, backgroundColor: colors.freeBg, justifyContent: 'center', alignItems: 'center' },
+  gapText: { color: colors.freeText, fontSize: 14, fontFamily: fonts.bodyBold },
   appt: { position: 'absolute', backgroundColor: colors.surface, borderRadius: radius.sm, borderLeftWidth: 5, paddingHorizontal: 10,
     paddingVertical: 6, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
-  apptName: { fontWeight: '700', fontSize: 15 },
+  apptName: { fontFamily: fonts.bodyBold, fontSize: 15 },
   apptSub: { color: colors.textMuted, fontSize: 14 },
   now: { position: 'absolute', pointerEvents: 'none', left: -4, right: 0, height: 2, backgroundColor: colors.primaryBright },
 });

@@ -45,6 +45,6 @@ const s = StyleSheet.create({
   row: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md,
     minHeight: touch.min + 16, justifyContent: 'center', gap: space.md, ...shadow.card },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  title: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
-  sub: { fontFamily: fonts.body, fontSize: 15, color: colors.textMuted },
+  title: { fontFamily: fonts.detailSemi, fontSize: 17, color: colors.text },
+  sub: { fontFamily: fonts.detail, fontSize: 15, color: colors.textMuted },
 });

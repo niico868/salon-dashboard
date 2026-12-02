@@ -18,9 +18,9 @@ project; the brand kit only added new files. Read this whole file first, then do
 | File | Use for |
 | --- | --- |
 | `src/lib/theme.ts` | `colors`, `fonts`, `type`, `space`, `radius`, `shadow`, `motion`, `brand` |
-| `src/lib/fonts.ts` | `useBrandFonts()`: loads Great Vibes, Playfair Display, Lato |
+| `src/lib/fonts.ts` | `useBrandFonts()`: loads Great Vibes, Playfair Display, Lora, Lato |
 | `src/lib/motion.ts` | `useReducedMotion()`, `haptic.tap/success/warning()` |
-| `components/Typography.tsx` | `Greeting` (Great Vibes), `Title`, `Heading` (Playfair), `Body`, `BodyStrong`, `Label`, `Small` (Lato) |
+| `components/Typography.tsx` | `Greeting` (Great Vibes), `Title`, `Heading` (Playfair), `Body`, `BodyStrong`, `Label`, `Small` (Lora) |
 | `components/Button.tsx` | `<Button title onPress variant="primary\|outline\|ghost\|danger" icon loading />` |
 | `components/Field.tsx` | Labelled text box: `<Field label placeholder hint error required … />` |
 | `components/Toast.tsx` | `ToastProvider` (root) and `useToast().show('Payment saved')` |
@@ -95,4 +95,6 @@ payment, services, sales, more, invoices, birthdays)
 
 ## Fonts
 
-Great Vibes (script), Playfair Display (headings) and Lato (body) are all free for commercial use (SIL Open Font License).
+Signature pairing: Great Vibes (welcome script), Playfair Display (headings), Lora (details: sentences,
+descriptions, names, labels) and Lato (money, times, buttons, inputs, chips). All four are free for commercial use
+(SIL Open Font License).

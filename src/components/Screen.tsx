@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
+import { NativeScrollEvent, NativeSyntheticEvent, RefreshControl, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import FadeInView from './FadeInView';
 import { colors, space } from '../lib/theme';
 
 // Page wrapper: warm background, comfortable padding, pull-down-to-refresh when `onRefresh` is given.
 // Content is kept to a readable width on tablets and computers.
-export default function Screen({ children, style, onRefresh, footer }: {
+// `overlay` floats over the top of the page (Home's sticky date bar); `onScroll` and `scrollRef` let a screen follow and move the scroll.
+export default function Screen({ children, style, onRefresh, footer, overlay, onScroll, scrollRef }: {
   children: React.ReactNode; style?: ViewStyle; onRefresh?: () => Promise<unknown> | void; footer?: React.ReactNode;
+  overlay?: React.ReactNode; onScroll?: (e: NativeSyntheticEvent<NativeScrollEvent>) => void;
+  scrollRef?: React.RefObject<ScrollView | null>;
 }) {
   const [refreshing, setRefreshing] = useState(false);
   const refresh = onRefresh ? (
@@ -15,9 +18,11 @@ export default function Screen({ children, style, onRefresh, footer }: {
   ) : undefined;
   return (
     <View style={styles.page}>
-      <ScrollView contentContainerStyle={styles.scroll} refreshControl={refresh} keyboardShouldPersistTaps="handled">
+      <ScrollView ref={scrollRef} contentContainerStyle={styles.scroll} refreshControl={refresh} keyboardShouldPersistTaps="handled"
+        onScroll={onScroll} scrollEventThrottle={onScroll ? 16 : undefined}>
         <FadeInView style={[styles.inner, style]}>{children}</FadeInView>
       </ScrollView>
+      {overlay}
       {footer ? <View style={styles.footer}><View style={styles.footerInner}>{footer}</View></View> : null}
     </View>
   );

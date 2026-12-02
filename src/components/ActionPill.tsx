@@ -9,7 +9,7 @@ import PressableScale from './PressableScale';
 type Tone = 'primary' | 'whatsapp' | 'plain' | 'success';
 const TONES: Record<Tone, { bg: string; fg: string; border?: string }> = {
   primary: { bg: colors.primary, fg: colors.textOnPrimary },
-  whatsapp: { bg: '#E3F4E7', fg: '#1E7A3C' },
+  whatsapp: { bg: colors.whatsappBg, fg: colors.whatsappText },
   success: { bg: colors.successBg, fg: colors.success },
   plain: { bg: colors.surface, fg: colors.primary, border: colors.border },
 };

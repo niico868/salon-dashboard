@@ -12,6 +12,9 @@ export function useBrandFonts() {
     [F.bodyMedium]: require('../../assets/fonts/Lato-Medium.ttf'),
     [F.bodySemi]: require('../../assets/fonts/Lato-Semibold.ttf'),
     [F.bodyBold]: require('../../assets/fonts/Lato-Bold.ttf'),
+    [F.detail]: require('../../assets/fonts/Lora-Regular.ttf'),            // details
+    [F.detailMedium]: require('../../assets/fonts/Lora-Medium.ttf'),
+    [F.detailSemi]: require('../../assets/fonts/Lora-SemiBold.ttf'),
   });
   if (error) console.warn('Brand fonts failed to load:', error.message);
   return loaded || !!error;
