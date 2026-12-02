@@ -13,7 +13,7 @@ export const C = {
   muted: '#6F605E',       // hints and labels (dark enough to read easily)
   border: '#EBDEDC',
   gold: '#996516',        // script accents (greeting), like the website
-  green: '#2E7D32',       // money received
+  green: '#2A732E',       // money received (deep enough to read on its light green chip)
   danger: '#B00020',
 };
 
@@ -41,10 +41,10 @@ export const colors = {
   textSoft: C.taupe,
   textMuted: C.muted,
   textOnPrimary: '#FFFFFF',
-  placeholder: '#9A8B89',
+  placeholder: '#7F706E',   // example text in empty boxes: lighter than typed text, still easy to read
   border: C.border,
   gold: C.gold,
-  success: '#2E7D32',
+  success: C.green,
   successBg: '#E6F2E6',
   warning: '#9A5B00',
   warningBg: '#FBEFD9',
@@ -52,8 +52,16 @@ export const colors = {
   dangerBg: '#FBE4E6',
   neutral: '#6B6B6B',
   neutralBg: '#EFEDEC',
-  chartReceived: '#2E7D32',
-  chartDue: C.rose,
+  chartReceived: C.green,
+  chartDue: '#C47F7E',      // deeper than the rose accent so "still to collect" bars stand out on white
+  closedDay: '#7F706E',     // calendar dates when the salon is closed (still tappable)
+  outsideMonth: '#A89997',  // calendar dates from the next or previous month
+  freeBg: '#F3F9EE',        // free time in the day view
+  freeBorder: '#A5D6A7',
+  freeText: '#3E7B27',
+  gridHalf: '#F6EEEC',      // half-hour line in the day view
+  whatsappBg: '#E3F4E7',
+  whatsappText: '#1E7A3C',
   overlay: 'rgba(29,26,25,0.45)',
 };
 

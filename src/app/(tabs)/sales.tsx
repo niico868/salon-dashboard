@@ -12,7 +12,7 @@ import LoadError from '../../components/LoadError';
 import Screen from '../../components/Screen';
 import Segmented from '../../components/Segmented';
 import StatCard from '../../components/StatCard';
-import { Body, Heading, Small } from '../../components/Typography';
+import { Body, Heading, Small, Title } from '../../components/Typography';
 import { shareAppointmentInvoice } from '../../lib/invoice';
 import { TTD } from '../../lib/money';
 import { Period, rangeFor, Sales, salesBetween, shift } from '../../lib/sales';
@@ -67,9 +67,9 @@ export default function SalesTab() {
           <Ionicons name="chevron-back" size={26} color={colors.primary} />
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}>
-          <Heading>{label}</Heading>
+          <Title style={s.period}>{label}</Title>
           {!isCurrent && (
-            <Pressable onPress={() => setAnchor(new Date())} hitSlop={10}>
+            <Pressable onPress={() => setAnchor(new Date())} hitSlop={10} accessibilityRole="button">
               <Text style={s.back}>Back to {period === 'day' ? 'today' : `this ${period}`}</Text>
             </Pressable>
           )}
@@ -128,7 +128,8 @@ export default function SalesTab() {
             )}
             {(data?.list ?? []).map((a) => (
               <View key={a.id} style={s.inv}>
-                <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${a.id}`)} accessibilityRole="button">
+                <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${a.id}`)} accessibilityRole="button"
+                  accessibilityLabel={`${a.client_name}, ${format(new Date(a.starts_at), 'EEEE d MMMM')}, ${a.service_name}`}>
                   <Text style={s.invName}>{a.client_name}</Text>
                   <Small>{format(new Date(a.starts_at), 'EEE d MMM')} · {a.service_name}{Number(a.price) > 0 ? ` · ${TTD(Number(a.price))}` : ''}</Small>
                   <BookingChip a={a} />
@@ -162,6 +163,7 @@ export default function SalesTab() {
 const s = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center' },
   arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blush },
+  period: { fontSize: 24, lineHeight: 30, textAlign: 'center' },
   back: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 14, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, paddingVertical: 4 },

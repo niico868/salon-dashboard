@@ -34,6 +34,9 @@ import { supabase } from '../../lib/supabase';
 import { colors, fonts, space } from '../../lib/theme';
 import type { AppointmentBalance, Client, Enquiry } from '../../lib/types';
 
+// Website messages are big cards. Show the newest few so today's bookings stay near the top.
+const ENQUIRIES_SHOWN = 3;
+
 const SOURCE: Record<Enquiry['source'], string> = {
   contact: 'Contact form', consultation: 'Consultation request', 'treatment-finder': 'Treatment finder', visit: 'Visit request', other: 'Website',
 };
@@ -54,6 +57,7 @@ export default function Dashboard() {
   // null = couldn't load (e.g. the enquiries table isn't set up yet); the rest of Home still shows
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
   const [birthdayDiscount, setBirthdayDiscount] = useState<number | undefined>(); // undefined = the usual discount
+  const [allEnquiries, setAllEnquiries] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -173,7 +177,7 @@ export default function Dashboard() {
               onPress={() => router.push('/visits?view=owed')} />
           )}
 
-          {(enquiries ?? []).map((e) => (
+          {(allEnquiries ? enquiries ?? [] : (enquiries ?? []).slice(0, ENQUIRIES_SHOWN)).map((e) => (
             <Card key={e.id} style={s.enquiry}>
               <View style={s.line}>
                 <Avatar name={e.name} />
@@ -199,6 +203,12 @@ export default function Dashboard() {
               </View>
             </Card>
           ))}
+
+          {(enquiries?.length ?? 0) > ENQUIRIES_SHOWN && (
+            <Button variant="outline" icon={allEnquiries ? 'chevron-up' : 'chevron-down'}
+              title={allEnquiries ? 'Show fewer messages' : `Show ${enquiries!.length - ENQUIRIES_SHOWN} more website message${enquiries!.length - ENQUIRIES_SHOWN === 1 ? '' : 's'}`}
+              onPress={() => setAllEnquiries(!allEnquiries)} />
+          )}
 
           {followUps.map((c) => {
             const due = new Date(c.follow_up_date + 'T12:00');

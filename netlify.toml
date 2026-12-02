@@ -6,3 +6,18 @@
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Safety headers for every page of the dashboard:
+# - nobody can load the dashboard inside another site's frame (stops "clickjacking" tricks)
+# - search engines are told not to list it (it's a private login page, not the spa's website)
+# - links clicked inside the app don't pass the page address on to other sites
+# - the browser never guesses file types, and the app can't ask for camera, microphone or location
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    Content-Security-Policy = "frame-ancestors 'none'"
+    X-Robots-Tag = "noindex, nofollow"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

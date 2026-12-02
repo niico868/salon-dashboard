@@ -1,16 +1,21 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
-import { Text, TextInput } from '../components/AppText';
+import { Alert, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { Text } from '../components/AppText';
+import Button from '../components/Button';
+import Field from '../components/Field';
 import { supabase } from '../lib/supabase';
 import { C, F } from '../lib/theme';
 
+// Each box has a visible label (not just grey example text), so it's clear what goes where
+// and screen readers announce "Email" and "Password".
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function signIn() {
+    if (!email.trim() || !password) return Alert.alert('Sign in', 'Type your email and password.');
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setBusy(false);
@@ -22,15 +27,13 @@ export default function Login() {
       <View style={s.inner}>
         <Image source={require('../../assets/images/melt-aways-logo.png')} style={s.logo} contentFit="contain"
           accessibilityLabel="Melt Aways" />
-        <Text style={s.title}>Melt Aways Spa Dashboard</Text>
-        <TextInput style={s.input} placeholder="Email" autoCapitalize="none" keyboardType="email-address"
-          autoComplete="email" value={email} onChangeText={setEmail} />
-        <TextInput style={s.input} placeholder="Password" secureTextEntry autoComplete="password"
-          value={password} onChangeText={setPassword} onSubmitEditing={signIn} />
-        <Pressable style={({ pressed }) => [s.btn, (busy || pressed) && { opacity: busy ? 0.5 : 0.85 }]}
-          disabled={busy} onPress={signIn}>
-          <Text style={s.btnText}>{busy ? 'Signing in…' : 'Sign in'}</Text>
-        </Pressable>
+        <Text style={s.title} accessibilityRole="header">Melt Aways Spa Dashboard</Text>
+        <Field label="Email" placeholder="The email you log in with" autoCapitalize="none" autoCorrect={false}
+          keyboardType="email-address" autoComplete="email" textContentType="username" returnKeyType="next"
+          value={email} onChangeText={setEmail} />
+        <Field label="Password" placeholder="Your password" secureTextEntry autoComplete="current-password"
+          textContentType="password" returnKeyType="go" value={password} onChangeText={setPassword} onSubmitEditing={signIn} />
+        <Button title={busy ? 'Signing in…' : 'Sign in'} onPress={signIn} loading={busy} size="lg" style={s.btn} />
       </View>
     </KeyboardAvoidingView>
   );
@@ -38,10 +41,8 @@ export default function Login() {
 
 const s = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'center', backgroundColor: C.bg },
-  inner: { padding: 24, gap: 12, width: '100%', maxWidth: 420, alignSelf: 'center' },
+  inner: { padding: 24, gap: 16, width: '100%', maxWidth: 420, alignSelf: 'center' },
   logo: { width: 240, height: 142, alignSelf: 'center', marginBottom: 4 },
-  title: { fontFamily: F.title, fontSize: 24, textAlign: 'center', marginBottom: 20, color: C.primary },
-  input: { backgroundColor: 'white', borderRadius: 12, padding: 14, borderWidth: 1, borderColor: C.border, fontSize: 16 },
-  btn: { backgroundColor: C.primary, borderRadius: 12, padding: 16, alignItems: 'center', marginTop: 4 },
-  btnText: { color: 'white', fontWeight: '700', fontSize: 16, letterSpacing: 0.5 },
+  title: { fontFamily: F.title, fontSize: 24, textAlign: 'center', marginBottom: 8, color: C.primary },
+  btn: { marginTop: 8 },
 });

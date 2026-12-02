@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { addDays, eachDayOfInterval, endOfMonth, format, isSameMonth, isToday, startOfMonth } from 'date-fns';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 import { Text } from '../../components/AppText';
 import BookingChip from '../../components/BookingChip';
@@ -29,6 +29,9 @@ export default function CalendarTab() {
   const [selected, setSelected] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [appts, setAppts] = useState<AppointmentBalance[]>([]);
   const [loadError, setLoadError] = useState(false);
+  // On a computer the page is a centred column; keep the Book button beside it, not in the far corner
+  const { width } = useWindowDimensions();
+  const fabRight = Math.max(space.xl, (width - CONTENT_W) / 2 + space.lg);
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('appointment_balances').select('*')
@@ -68,7 +71,8 @@ export default function CalendarTab() {
   }
 
   const todayLink = (!isToday(selectedDate) || !isSameMonth(month, new Date())) && (
-    <Pressable onPress={() => goToDay(new Date())} hitSlop={10} style={s.todayBtn} accessibilityRole="button">
+    <Pressable onPress={() => goToDay(new Date())} hitSlop={10} style={s.todayBtn} accessibilityRole="button"
+      accessibilityLabel="Go to today">
       <Text style={s.todayText}>Today</Text>
     </Pressable>
   );
@@ -115,7 +119,7 @@ export default function CalendarTab() {
                     calendarBackground: colors.surface,
                     todayTextColor: colors.primary, arrowColor: colors.primary,
                     selectedDayBackgroundColor: colors.primary, selectedDayTextColor: colors.textOnPrimary,
-                    dayTextColor: colors.text, textDisabledColor: '#C9BDBB', textInactiveColor: '#B8ABA9', monthTextColor: colors.text,
+                    dayTextColor: colors.text, textDisabledColor: colors.outsideMonth, textInactiveColor: colors.closedDay, monthTextColor: colors.text,
                     dotStyle: { width: 8, height: 8, borderRadius: 4 },
                     textSectionTitleColor: colors.textMuted,
                     textDayFontFamily: fonts.body, textMonthFontFamily: fonts.bodyBold, textDayHeaderFontFamily: fonts.bodyBold,
@@ -126,7 +130,7 @@ export default function CalendarTab() {
                 <Legend color={colors.primary} label="Booked" />
                 <Legend color={colors.success} label="Done" />
                 <Legend color={colors.neutral} label="Cancelled / no-show" />
-                <Legend color="#D9CFCD" label="Closed" />
+                <Legend color={colors.closedDay} label="Closed" />
               </View>
               {loadError && <LoadError onRetry={load} />}
               <View style={s.dayHead}>
@@ -148,7 +152,7 @@ export default function CalendarTab() {
           )} />
       )}
 
-      <PressableScale style={s.fab} onPress={() => { haptic.tap(); router.push(`/appointment/new?date=${selected}`); }}
+      <PressableScale style={[s.fab, { right: fabRight }]} onPress={() => { haptic.tap(); router.push(`/appointment/new?date=${selected}`); }}
         accessibilityRole="button" accessibilityLabel="New booking">
         <Ionicons name="add" size={26} color={colors.textOnPrimary} />
         <Text style={s.fabText}>Book</Text>
@@ -164,6 +168,7 @@ const Legend = ({ color, label }: { color: string; label: string }) => (
   </View>
 );
 
+const CONTENT_W = 640;
 const s = StyleSheet.create({
   top: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.sm, width: '100%', maxWidth: 640, alignSelf: 'center' },
   list: { padding: space.lg, paddingBottom: 110, gap: space.md, width: '100%', maxWidth: 640, alignSelf: 'center' },

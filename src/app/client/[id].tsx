@@ -154,14 +154,15 @@ export default function ClientProfile() {
       {past.length === 0 && <Body style={{ color: colors.textMuted }}>No past visits yet.</Body>}
       {past.map((v) => (
         <View key={v.id} style={s.visit}>
-          <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${v.id}`)} accessibilityRole="button">
+          <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${v.id}`)} accessibilityRole="button"
+            accessibilityLabel={`${v.service_name}, ${format(new Date(v.starts_at), 'EEEE d MMMM yyyy')}`}>
             <Text style={s.visitTitle}>{v.service_name} · {TTD(Number(v.price))}</Text>
             <Small>{format(new Date(v.starts_at), 'EEE d MMM yyyy, h:mm a')}</Small>
             {v.status === 'completed' && Number(v.balance) <= 0 && Number(v.price) > 0 ? <StatusChip status="completed" /> : <BookingChip a={v} />}
           </Pressable>
           {v.status !== 'cancelled' && Number(v.price) > 0 && (
             <Pressable onPress={() => shareAppointmentInvoice(v.id)} hitSlop={8} style={s.pdf}
-              accessibilityRole="button" accessibilityLabel="Invoice">
+              accessibilityRole="button" accessibilityLabel={`Invoice for ${v.service_name}, ${format(new Date(v.starts_at), 'd MMMM yyyy')}`}>
               <Ionicons name="document-text-outline" size={20} color={colors.primary} />
               <Text style={s.pdfText}>Invoice</Text>
             </Pressable>
@@ -179,7 +180,7 @@ export default function ClientProfile() {
         ? <Small>Unsubscribed from emails.</Small>
         : c.marketing_opt_in === false && <Small>Gets reminders and aftercare. Offers and birthday emails are off.</Small>)}
 
-      <Button title="Delete client" icon="trash-outline" variant="ghost" onPress={remove} style={{ marginTop: space.xl }} />
+      <Button title="Delete client" icon="trash-outline" variant="danger" onPress={remove} style={{ marginTop: space.xl }} />
     </Screen>
   );
 }
