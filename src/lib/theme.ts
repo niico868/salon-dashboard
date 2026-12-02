@@ -52,8 +52,14 @@ export const colors = {
   dangerBg: '#FBE4E6',
   neutral: '#6B6B6B',
   neutralBg: '#EFEDEC',
-  chartReceived: C.green,
-  chartDue: '#C47F7E',      // deeper than the rose accent so "still to collect" bars stand out on white
+  chartReceived: C.primary, // collected money: the brand's rose-red at the bottom of each bar
+  chartDue: '#D4767F',      // still to collect: a pink that still reads on white (3:1)
+  // Money rows: a hint of colour joins a label on the left to its amount on the right
+  collect: '#B3261E',       // still to collect / owed (red, 5.9:1 on its band)
+  collectBg: '#FDF1F1',
+  collectLine: '#E4A0A4',
+  earnedBg: '#F0F7F0',      // money taken (text uses success green, 5.4:1 on this band)
+  earnedLine: '#9CCB9F',
   closedDay: '#7F706E',     // calendar dates when the salon is closed (still tappable)
   outsideMonth: '#A89997',  // calendar dates from the next or previous month
   freeBg: '#F3F9EE',        // free time in the day view

@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { addDays, format, formatDistanceToNowStrict, isPast, isToday } from 'date-fns';
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
-import { Alert, Linking, StyleSheet, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Alert, LayoutChangeEvent, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BarChart } from 'react-native-gifted-charts';
 import ActionPill from '../../components/ActionPill';
@@ -22,8 +22,10 @@ import Screen from '../../components/Screen';
 import SectionHeader from '../../components/SectionHeader';
 import { SkeletonList } from '../../components/Skeleton';
 import StatusChip from '../../components/StatusChip';
+import StickySectionBar, { BarSection } from '../../components/StickySectionBar';
 import TimeBadge from '../../components/TimeBadge';
 import { useToast } from '../../components/Toast';
+import ToneRow from '../../components/ToneRow';
 import { Body, Label, Small } from '../../components/Typography';
 import { answersToText, parseAnswers } from '../../lib/answers';
 import { Birthday, birthdayMessage, birthdaysWithin } from '../../lib/birthdays';
@@ -36,6 +38,26 @@ import type { AppointmentBalance, Client, Enquiry } from '../../lib/types';
 
 // Website messages are big cards. Show the newest few so today's bookings stay near the top.
 const ENQUIRIES_SHOWN = 3;
+
+// Upcoming shows the next few bookings; See all opens the calendar for the rest
+const UPCOMING_SHOWN = 3;
+
+// Home's sections, in order. `short` is the name used in the floating bar's links back.
+type Key = 'attention' | 'today' | 'earnings' | 'upcoming' | 'week';
+const SECTIONS: Record<Key, { title: string; short: string }> = {
+  attention: { title: 'Needs your attention', short: 'Attention' },
+  today: { title: 'Today', short: 'Today' },
+  earnings: { title: 'Earnings', short: 'Earnings' },
+  upcoming: { title: 'Upcoming', short: 'Upcoming' },
+  week: { title: 'This week', short: 'This week' },
+};
+
+// Chart's left-hand amounts: 1500 reads as 1.5k so the numbers stay narrow
+const shortAmount = (label: string) => {
+  const n = Number(label);
+  if (!Number.isFinite(n)) return label;
+  return n >= 1000 ? `${Math.round(n / 100) / 10}k` : String(Math.round(n));
+};
 
 const SOURCE: Record<Enquiry['source'], string> = {
   contact: 'Contact form', consultation: 'Consultation request', 'treatment-finder': 'Treatment finder', visit: 'Visit request', other: 'Website',
@@ -58,6 +80,15 @@ export default function Dashboard() {
   const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
   const [birthdayDiscount, setBirthdayDiscount] = useState<number | undefined>(); // undefined = the usual discount
   const [allEnquiries, setAllEnquiries] = useState(false);
+  const [collapsed, setCollapsed] = useState({ attention: false, today: false });
+
+  // Scroll tracking for the floating bar: where each section starts, and which one is at the top
+  const scrollRef = useRef<ScrollView>(null);
+  const sectionTop = useRef<Partial<Record<Key, number>>>({});
+  const greetingBottom = useRef(160);
+  const barHeight = useRef(96);
+  const scrollY = useRef(0);
+  const [view, setView] = useState<{ bar: boolean; current: Key | null; atTop: boolean }>({ bar: false, current: null, atTop: true });
 
   const load = useCallback(async () => {
     try {
@@ -70,7 +101,7 @@ export default function Dashboard() {
         supabase.from('appointment_balances').select('*').neq('status', 'cancelled')
           .gte('starts_at', d.from.toISOString()).lt('starts_at', d.to.toISOString()).order('starts_at'),
         supabase.from('appointment_balances').select('*').eq('status', 'booked')
-          .gte('starts_at', d.to.toISOString()).lt('starts_at', addDays(d.to, 7).toISOString()).order('starts_at').limit(5),
+          .gte('starts_at', d.to.toISOString()).lt('starts_at', addDays(d.to, 7).toISOString()).order('starts_at').limit(UPCOMING_SHOWN),
         supabase.from('clients').select('*').not('follow_up_date', 'is', null)
           .lte('follow_up_date', format(addDays(now, 7), 'yyyy-MM-dd')).order('follow_up_date'),
         supabase.from('clients').select('*').not('birthday', 'is', null),
@@ -131,9 +162,13 @@ export default function Dashboard() {
     load();
   }
 
+  // Each day's bar: money collected at the bottom (red), what's still to collect stacked on top (pink)
   const weekBars = (week?.days ?? []).map((d) => ({
-    label: format(d.date, 'EEEEE'),
-    stacks: [{ value: d.actual, color: colors.chartReceived }, { value: d.potential, color: colors.chartDue }],
+    label: format(d.date, 'EEE'),
+    stacks: [
+      { value: d.actual, color: colors.chartReceived },
+      { value: d.potential, color: colors.chartDue, marginBottom: d.actual > 0 && d.potential > 0 ? 2 : 0 },
+    ],
   }));
 
   const stillToCollect = today?.potential ?? 0;
@@ -148,15 +183,62 @@ export default function Dashboard() {
   const attention = (enquiries?.length ?? 0) + followUps.length + birthdays.length + (openVisits > 0 ? 1 : 0) + (owed.visits > 0 ? 1 : 0);
   const hasWeekData = (week?.expected ?? 0) > 0 || (week?.actual ?? 0) > 0;
 
+  const order: Key[] = [...(attention > 0 ? ['attention' as const] : []), 'today', 'earnings', 'upcoming',
+    ...(hasWeekData ? ['week' as const] : [])];
+  const ACTIONS: Partial<Record<Key, { actionLabel: string; onAction: () => void }>> = {
+    today: { actionLabel: 'Open calendar', onAction: () => router.push('/calendar') },
+    upcoming: { actionLabel: 'See all', onAction: () => router.push('/calendar') },
+    week: { actionLabel: 'Sales details', onAction: () => router.push('/sales') },
+  };
+  const barSection = (k: Key): BarSection => ({ key: k, ...SECTIONS[k], ...ACTIONS[k] });
+
+  // Works out from the scroll position whether the floating bar shows and which section is current
+  function track(y: number) {
+    scrollY.current = y;
+    let current: Key | null = null;
+    for (const k of order) {
+      const top = sectionTop.current[k];
+      if (top != null && top <= y + barHeight.current + 12) current = k;
+    }
+    const bar = y > greetingBottom.current - 40;
+    const atTop = y < greetingBottom.current;
+    setView((v) => (v.bar === bar && v.current === current && v.atTop === atTop ? v : { bar, current, atTop }));
+  }
+
+  const section = (k: Key) => ({
+    style: s.section,
+    onLayout: (e: LayoutChangeEvent) => { sectionTop.current[k] = e.nativeEvent.layout.y; track(scrollY.current); },
+  });
+
+  function jump(key: string) {
+    const k = key as Key;
+    if (k === 'attention' || k === 'today') setCollapsed((c) => ({ ...c, [k]: false }));
+    const top = sectionTop.current[k];
+    if (top == null) return;
+    scrollRef.current?.scrollTo({ y: Math.max(0, top - barHeight.current), animated: true });
+  }
+
+  const toggle = (k: 'attention' | 'today') => setCollapsed((c) => ({ ...c, [k]: !c[k] }));
+  const currentIndex = view.current ? order.indexOf(view.current) : -1;
+  const bar = loaded && !loadError ? (
+    <StickySectionBar visible={view.bar} date={format(new Date(), 'EEEE d MMMM')}
+      current={view.current ? barSection(view.current) : null}
+      passed={currentIndex > 0 ? order.slice(0, currentIndex).map(barSection) : []}
+      onJump={jump} onHeight={(h) => { barHeight.current = h; }} />
+  ) : null;
+
   return (
-    <Screen onRefresh={refresh} style={{ paddingTop: insets.top + space.md }}>
-      <GreetingHeader summary={summary} />
+    <Screen onRefresh={refresh} style={{ paddingTop: insets.top + space.md }} scrollRef={scrollRef}
+      onScroll={(e) => track(e.nativeEvent.contentOffset.y)} overlay={bar}>
+      <View onLayout={(e) => { greetingBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
+        <GreetingHeader summary={summary} shine={view.atTop} />
+      </View>
 
       <View style={s.quick}>
         <Button title="New booking" icon="add-circle" size="lg" style={{ flex: 1, paddingHorizontal: 10 }}
-          onPress={() => router.push('/appointment/new')} />
+          pressEffect="shine" onPress={() => router.push('/appointment/new')} />
         <Button title="Add client" icon="person-add" size="lg" variant="outline" style={{ flex: 1, paddingHorizontal: 10 }}
-          onPress={() => router.push('/client/new')} />
+          pressEffect="fill" onPress={() => router.push('/client/new')} />
       </View>
 
       {loadError && <LoadError onRetry={load} />}
@@ -164,7 +246,12 @@ export default function Dashboard() {
 
       {loaded && !loadError && (
         <>
-          {attention > 0 && <SectionHeader title="Needs your attention" count={attention} />}
+          {attention > 0 && (
+          <View {...section('attention')}>
+          <SectionHeader title={SECTIONS.attention.title} count={attention}
+            collapsed={collapsed.attention} onToggle={() => toggle('attention')} />
+          {!collapsed.attention && (
+          <>
 
           {openVisits > 0 && (
             <ListRow title={`${openVisits} past visit${openVisits === 1 ? '' : 's'} to close out`} subtitle="Mark each one done or not shown up"
@@ -173,8 +260,8 @@ export default function Dashboard() {
           )}
           {owed.visits > 0 && (
             <ListRow title={`Clients owe ${TTD(owed.total)}`} subtitle={`From ${owed.visits} past visit${owed.visits === 1 ? '' : 's'}`}
-              left={<View style={s.cake}><Ionicons name="wallet-outline" size={22} color={colors.primary} /></View>}
-              onPress={() => router.push('/visits?view=owed')} />
+              left={<View style={[s.cake, { backgroundColor: colors.collectBg }]}><Ionicons name="wallet-outline" size={22} color={colors.collect} /></View>}
+              accent={colors.collect} onPress={() => router.push('/visits?view=owed')} />
           )}
 
           {(allEnquiries ? enquiries ?? [] : (enquiries ?? []).slice(0, ENQUIRIES_SHOWN)).map((e) => (
@@ -252,10 +339,16 @@ export default function Dashboard() {
               </View>
             </Card>
           ))}
+          </>
+          )}
+          </View>
+          )}
 
-          <SectionHeader title="Today" count={activeToday.length}
-            actionLabel="Open calendar" onAction={() => router.push('/calendar')} />
-          {todayList.length === 0 ? (
+          <View {...section('today')}>
+          <SectionHeader title={SECTIONS.today.title} count={activeToday.length}
+            actionLabel="Open calendar" onAction={() => router.push('/calendar')}
+            collapsed={collapsed.today} onToggle={() => toggle('today')} />
+          {collapsed.today ? null : todayList.length === 0 ? (
             <Card style={{ padding: 0 }}>
               <EmptyState icon="sunny-outline" title="No bookings today" message="Enjoy the quiet, or add a booking."
                 actionLabel="Book an appointment" onAction={() => router.push('/appointment/new')} />
@@ -270,21 +363,24 @@ export default function Dashboard() {
             </FadeInView>
           ))}
 
-          <SectionHeader title="Money" />
+          </View>
+
+          <View {...section('earnings')}>
+          <SectionHeader title={SECTIONS.earnings.title} subtitle="What you've taken today and this week" />
           <Card style={s.hero}>
             <Label>Taken today</Label>
             <AnimatedNumber value={today?.actual ?? 0} format={TTD} style={[s.heroValue, (today?.actual ?? 0) > 0 && { color: colors.success }]} />
-            <View style={s.heroLine}>
-              <Body style={s.heroLabel}>Still to collect today</Body>
-              <Body style={s.heroAmount}>{TTD(stillToCollect)}</Body>
-            </View>
-            <View style={s.heroLine}>
-              <Body style={s.heroLabel}>Taken this week</Body>
-              <Body style={s.heroAmount}>{TTD(week?.actual ?? 0)} of {TTD(week?.expected ?? 0)}</Body>
+            <View style={s.heroRows}>
+              <ToneRow label="Still to collect today" value={TTD(stillToCollect)} tone={stillToCollect > 0 ? 'collect' : 'neutral'} />
+              <ToneRow label="Taken this week" value={`${TTD(week?.actual ?? 0)} of ${TTD(week?.expected ?? 0)}`}
+                tone={(week?.actual ?? 0) > 0 ? 'earned' : 'neutral'} />
             </View>
           </Card>
+          </View>
 
-          <SectionHeader title="Coming up" actionLabel="See all" onAction={() => router.push('/calendar')} />
+          <View {...section('upcoming')}>
+          <SectionHeader title={SECTIONS.upcoming.title} subtitle="Bookings and appointments"
+            actionLabel="See all" onAction={() => router.push('/calendar')} />
           {upcoming.length === 0
             ? <Body style={{ color: colors.textMuted }}>Nothing booked for the next 7 days.</Body>
             : upcoming.map((a) => (
@@ -292,22 +388,26 @@ export default function Dashboard() {
                 left={<TimeBadge date={new Date(a.starts_at)} showDay />}
                 onPress={() => router.push(`/appointment/${a.id}`)} />
             ))}
+          </View>
 
           {hasWeekData && (
-            <>
-              <SectionHeader title="This week" actionLabel="Sales details" onAction={() => router.push('/sales')} />
+          <View {...section('week')}>
+          <SectionHeader title={SECTIONS.week.title} subtitle="Money collected and still to collect, each day"
+            actionLabel="Sales details" onAction={() => router.push('/sales')} />
           <Card>
             <Small>{week?.bookings ?? 0} booking{week?.bookings === 1 ? '' : 's'} this week</Small>
+            <Text style={s.axis}>Amount (TT$)</Text>
             <BarChart stackData={weekBars} barWidth={24} spacing={16} height={150} noOfSections={3}
-              yAxisThickness={0} xAxisThickness={0} rulesColor={colors.border}
+              yAxisThickness={0} xAxisThickness={0} rulesColor={colors.border} formatYLabel={shortAmount}
               yAxisTextStyle={{ color: colors.textMuted, fontSize: 12, fontFamily: fonts.body }}
               xAxisLabelTextStyle={{ color: colors.textMuted, fontSize: 13, fontFamily: fonts.bodyBold }} />
+            <Text style={[s.axis, { textAlign: 'center' }]}>Day</Text>
             <View style={s.legend}>
-              <View style={s.legendItem}><View style={[s.dot, { backgroundColor: colors.chartReceived }]} /><Small>Taken</Small></View>
+              <View style={s.legendItem}><View style={[s.dot, { backgroundColor: colors.chartReceived }]} /><Small>Collected</Small></View>
               <View style={s.legendItem}><View style={[s.dot, { backgroundColor: colors.chartDue }]} /><Small>Still to collect</Small></View>
             </View>
           </Card>
-            </>
+          </View>
           )}
         </>
       )}
@@ -319,9 +419,9 @@ const s = StyleSheet.create({
   quick: { flexDirection: 'row', gap: space.md, marginTop: space.sm },
   hero: { padding: space.xl, gap: space.xs },
   heroValue: { fontSize: 40, lineHeight: 48, marginBottom: space.sm },
-  heroLine: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, paddingVertical: 4 },
-  heroLabel: { flex: 1, color: colors.textMuted },
-  heroAmount: { fontFamily: fonts.bodyBold },
+  heroRows: { gap: space.sm },
+  section: { gap: space.md, marginTop: space.sm },
+  axis: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   name: { fontFamily: fonts.bodyBold, fontSize: 17 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
