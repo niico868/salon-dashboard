@@ -64,7 +64,8 @@ type VisitMoney = { status: string; price: number | string; balance: number | st
 export function VisitPaymentChip({ a, small }: { a: VisitMoney; small?: boolean }) {
   const st = visitPaymentStatus(a);
   if (st !== 'unpaid') return <PaymentChip status={st} small={small} />;
-  const extra = Number(a.price) <= 0 ? 'no price' : TTD(Number(a.balance));
+  const extra = Number(a.price) <= 0 ? 'no price'
+    : Number(a.paid) > 0 ? `${TTD(Number(a.balance))} left` : TTD(Number(a.balance));
   return <PaymentChip status="unpaid" label={`${PAYMENT.unpaid.label} · ${extra}`} small={small} />;
 }
 

@@ -10,7 +10,7 @@ export type ClientMessage = { id: string; kind: MessageKind; channel: 'email' | 
 /** Same as TreatmentStatus in statuses.ts (the fixed list). */
 export type AppointmentStatus = TreatmentStatus;
 export type Appointment = { id: string; client_id: string; service_id: string | null; service_name: string; price: number;
-  starts_at: string; ends_at: string; status: AppointmentStatus; notes: string | null };
+  starts_at: string; ends_at: string; status: AppointmentStatus; notes: string | null; created_at?: string };
 export type AppointmentBalance = Appointment & { client_name: string; paid: number; balance: number };
 export type Payment = { id: string; appointment_id: string | null; client_id: string | null; amount: number;
   method: 'cash' | 'card' | 'transfer' | 'online'; status: PaymentStatus;

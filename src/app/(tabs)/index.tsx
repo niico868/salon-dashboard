@@ -10,6 +10,7 @@ import EmptyState from '../../components/EmptyState';
 import LoadError from '../../components/LoadError';
 import { useInboxCount } from '../../components/Navigation';
 import Panel from '../../components/Panel';
+import Frost, { FROST } from '../../components/Frost';
 import Screen from '../../components/Screen';
 import { SkeletonList } from '../../components/Skeleton';
 import { useToast } from '../../components/Toast';
@@ -222,8 +223,11 @@ export default function TodayPage() {
 function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <View style={s.stat}>
+      <Frost />
       <Text style={s.statLabel}>{label}</Text>
-      <Text style={[s.statValue, color ? { color } : null]} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+      <Text style={[s.statValue, color ? { color } : null]} numberOfLines={1}>
+        {value.startsWith('TT$') ? <><Text style={[s.statCur, color ? { color } : null]}>TT$</Text>{value.slice(3)}</> : value}
+      </Text>
     </View>
   );
 }
@@ -259,9 +263,10 @@ const s = StyleSheet.create({
     alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, borderWidth: 2, borderColor: colors.surface },
   profileBadgeText: { color: colors.textOnPrimary, fontFamily: fonts.bodyBold, fontSize: 11 },
   stats: { flexDirection: 'row', gap: space.sm },
-  stat: { flex: 1, backgroundColor: colors.cream, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.md, gap: 4 },
+  stat: { flex: 1, overflow: 'hidden', borderWidth: 1, borderColor: FROST.border, backgroundColor: FROST.mid, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.md, gap: 4 },
   statLabel: { fontSize: 13, color: colors.textSoft, fontFamily: fonts.bodyMedium },
   statValue: { fontFamily: fonts.bodyBold, fontSize: 22, color: colors.text },
+  statCur: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
   catch: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg,
     backgroundColor: colors.warningBg },
   catchIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },

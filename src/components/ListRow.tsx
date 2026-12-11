@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { StyleSheet, View, ViewStyle } from 'react-native';
 import { colors, fonts, radius, shadow, space, touch } from '../lib/theme';
 import { Text } from './AppText';
+import Frost, { FROST } from './Frost';
 import PressableScale from './PressableScale';
 
 // One tappable line in a list: something on the left (time, avatar, icon), a title and subtitle,
@@ -23,6 +24,7 @@ type Props = {
 export default function ListRow({ title, subtitle, left, status, right, below, onPress, onLongPress, accent, style, accessibilityLabel }: Props) {
   const body = (
     <View style={[s.row, accent ? { borderLeftWidth: 5, borderLeftColor: accent } : null, style]}>
+      <Frost />
       <View style={s.line}>
         {left}
         <View style={{ flex: 1, gap: 2 }}>
@@ -47,8 +49,8 @@ export default function ListRow({ title, subtitle, left, status, right, below, o
 }
 
 const s = StyleSheet.create({
-  row: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md,
-    minHeight: touch.min + 16, justifyContent: 'center', gap: space.md, borderWidth: 1, borderColor: colors.border, ...shadow.card },
+  row: { backgroundColor: FROST.mid, overflow: 'hidden', borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md,
+    minHeight: touch.min + 16, justifyContent: 'center', gap: space.md, borderWidth: 1, borderColor: FROST.border, ...shadow.card },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   titleLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
   title: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },

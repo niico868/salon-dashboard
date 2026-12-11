@@ -29,7 +29,8 @@ export default function Sheet({ visible, title, subtitle, onClose, children, foo
               <Ionicons name="close" size={22} color={colors.textSoft} />
             </Pressable>
           </View>
-          <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          <ScrollView style={s.scroll} contentContainerStyle={s.body} keyboardShouldPersistTaps="handled" horizontal={false}
+            showsHorizontalScrollIndicator={false} {...(Platform.OS === 'web' ? ({ dataSet: { sheetBody: '1' } } as object) : {})}>{children}</ScrollView>
           {footer ? <View style={[s.footer, { paddingBottom: wide ? space.lg : Math.max(insets.bottom, space.lg) }]}>{footer}</View> : null}
         </KeyboardAvoidingView>
       </View>
@@ -67,6 +68,8 @@ export function PillRow({ children }: { children: React.ReactNode }) {
 }
 
 const s = StyleSheet.create({
+  // Web: never let a sheet slide sideways, even when a box is focused
+  scroll: Platform.OS === 'web' ? ({ overflowX: 'hidden' } as object) : {},
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'flex-end' },
   backdropWide: { justifyContent: 'center', alignItems: 'center', padding: space.xl },
   sheet: { backgroundColor: colors.surface, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl, width: '100%', ...shadow.raised },

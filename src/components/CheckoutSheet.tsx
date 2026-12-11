@@ -133,7 +133,7 @@ export default function CheckoutSheet({ appointmentId, onClose, onSaved }: {
           <View style={s.amountBox}>
             <Text style={s.cur}>TT$</Text>
             <TextInput style={s.amount} keyboardType="decimal-pad" value={amount} onChangeText={setAmount}
-              placeholder={String(balance)} placeholderTextColor={colors.text} accessibilityLabel="Amount in TT dollars" selectTextOnFocus />
+              placeholder={String(balance)} placeholderTextColor={colors.text} accessibilityLabel="Amount in TT dollars" />
           </View>
           {value > 0 && value < balance && <Small style={{ textAlign: 'center' }}>Part payment: {TTD(balance - value)} will still be owed.</Small>}
           <View style={{ gap: space.md }}>

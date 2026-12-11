@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { addMinutes, format, isSameDay, isToday } from 'date-fns';
 import { useEffect, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import { confirmBookingTime } from '../lib/bookingChecks';
 import { type Busy, nextOpenSlot, openDaysFrom, outsideHoursMessage, slotIsTaken, slotsForDay } from '../lib/hours';
 import { haptic } from '../lib/motion';
 import { TTD, TTDshort } from '../lib/money';
 import { scheduleAppointmentReminder } from '../lib/notifications';
 import { phoneLooksValid } from '../lib/birthdayInput';
+import { waLink } from '../lib/phone';
 import { P, T } from '../lib/statuses';
 import { supabase } from '../lib/supabase';
 import { colors, fonts, radius, space } from '../lib/theme';
@@ -48,6 +49,8 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
   const [client, setClient] = useState<Client | null>(null);
   const [newName, setNewName] = useState<string | null>(null);   // set when adding someone new
   const [newPhone, setNewPhone] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [typing, setTyping] = useState(false);   // the new-client form is open
   const [service, setService] = useState<Service | null>(null);
   const [allServices, setAllServices] = useState(false);
   const [price, setPrice] = useState('');
@@ -60,6 +63,8 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   // After a paid walk-in: ask what the visit should be marked (Krystal's choice each time)
+  // After a future booking: a confirmation with a ready-made WhatsApp message
+  const [booked, setBooked] = useState<{ name: string; phone: string | null; service: string; when: Date } | null>(null);
   const [ask, setAsk] = useState<{ id: string; client_name: string; service_name: string; starts_at: string; paid: number } | null>(null);
 
   useEffect(() => {
@@ -77,7 +82,12 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
       setServices((sv.data as Service[]) ?? []);
       setRecent(rc.data ?? []);
       setBusy((bz.data ?? []).map((b) => ({ start: new Date(b.starts_at), end: new Date(b.ends_at) })));
-      if (options.clientId) setClient(list.find((c) => c.id === options.clientId) ?? null);
+      if (options.clientId) {
+        setClient(list.find((c) => c.id === options.clientId) ?? null);
+        const usual = (rc.data ?? []).find((r) => r.client_id === options.clientId)?.service_name.toLowerCase();
+        const svs = (sv.data as Service[]) ?? [];
+        if (usual) setService((cur) => cur ?? svs.find((x) => x.name.toLowerCase() === usual) ?? null);
+      }
     });
   }, [options.clientId]);
 
@@ -110,13 +120,18 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
   const quickTimes = slotsForDay(quickDay, duration)
     .filter((t) => t.getTime() > now.getTime() && !slotIsTaken(t, duration, busy)).slice(0, 4);
 
-  const who = client?.full_name ?? newName;
+  const who = client?.full_name ?? (newName?.trim() || null);
   const whenLabel = start ? (isToday(start) ? format(start, 'h:mm a') : format(start, 'EEE d MMM, h:mm a')) : '';
   const ready = !!who && !!service && !!start;
   const title = !ready ? 'Book' : paying && payValue > 0 ? `Book and take ${TTDshort(payValue)}` : 'Book';
 
-  function pickClient(c: Client) { haptic.tap(); setClient(c); setNewName(null); setQ(''); }
-  function addNew() { haptic.tap(); setNewName(q.trim()); setClient(null); setQ(''); }
+  function pickClient(c: Client) {
+    haptic.tap(); setClient(c); setNewName(null); setTyping(false); setQ('');
+    // Pre-pick what they usually have (their most recent booking), so a regular is two taps from booked
+    const usual = recent.find((r) => r.client_id === c.id)?.service_name.toLowerCase();
+    if (!service && usual) setService(services.find((sv) => sv.name.toLowerCase() === usual) ?? null);
+  }
+  function addNew() { haptic.tap(); setNewName(q.trim()); setClient(null); setTyping(true); setQ(''); }
   function pickService(sv: Service) { haptic.tap(); setService(sv); setPrice(''); setAmount(''); setAllServices(false); }
 
   async function save() {
@@ -124,6 +139,7 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
     if (!who) return setError('Pick who the booking is for.');
     if (!service) return setError('Pick a service.');
     if (!start) return setError('Pick a time.');
+    if (newName && newEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(newEmail.trim())) return setError('Check the email, e.g. keisha@gmail.com, or leave it empty.');
     if (newName && newPhone && !phoneLooksValid(newPhone)) return setError('Check the phone number: at least 7 digits, e.g. 868 555 1234.');
     if (price && !(Number(price) >= 0)) return setError('The price must be a number, e.g. 450.');
     if (paying && !(payValue > 0)) return setError('Type how much they paid, or choose Later.');
@@ -134,7 +150,7 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
       let clientId = client?.id;
       if (!clientId) {
         const { data, error: e } = await supabase.from('clients')
-          .insert({ full_name: newName!.trim(), phone: newPhone.trim() || null }).select('id').single();
+          .insert({ full_name: newName!.trim(), phone: newPhone.trim() || null, email: newEmail.trim() || null }).select('id').single();
         if (e) return setError(`Couldn't save the new client: ${e.message}`);
         clientId = data.id as string;
       }
@@ -160,6 +176,9 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
       if (paying && start.getTime() <= Date.now() + 15 * 60_000) {
         return setAsk({ id: appt.id, client_name: who, service_name: service.name, starts_at: appt.starts_at, paid: payValue });
       }
+      if (start.getTime() > Date.now() + 15 * 60_000) {
+        return setBooked({ name: who, phone: client ? client.phone : newPhone.trim() || null, service: service.name, when: start });
+      }
       toast.show(paying ? `Booked and ${TTDshort(payValue)} taken` : `${who.split(' ')[0]} booked for ${whenLabel}`);
       onClose();
     } finally {
@@ -176,6 +195,28 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
       toast.show(`${ask.client_name.split(' ')[0]}: Done. Aftercare is on its way`);
     } else toast.show(`Booked and ${TTDshort(ask.paid)} taken`);
     onClose();
+  }
+
+  if (booked) {
+    const first = booked.name.split(' ')[0];
+    const msg = `Hi ${first}, you're booked for ${booked.service} on ${format(booked.when, 'EEEE d MMMM')} at ${format(booked.when, 'h:mm a')} `
+      + `at Melt Aways Spa, #240 Eastern Main Rd, El Dorado. See you then! 💕`;
+    return (
+      <Sheet visible title="Booked" subtitle={`${booked.name} · ${booked.service}`} onClose={onClose}
+        footer={<View style={{ gap: space.sm }}>
+          {booked.phone && <Button title={`Send ${first} a WhatsApp confirmation`} icon="logo-whatsapp" size="lg"
+            onPress={() => { Linking.openURL(waLink(booked.phone!, msg)); onClose(); }} />}
+          <Button title="Done" variant="outline" onPress={onClose} />
+        </View>}>
+        <View style={s.bookedBox}>
+          <Ionicons name="calendar-clear-outline" size={34} color={colors.primary} />
+          <Text style={s.bookedDay}>{format(booked.when, 'EEEE d MMMM')}</Text>
+          <Text style={s.bookedTime}>{format(booked.when, 'h:mm a')}</Text>
+          <Small style={{ textAlign: 'center' }}>Reminders go out by email 2 days and 1 day before, if they have an email saved.</Small>
+        </View>
+        {booked.phone && <View style={s.preview}><Small style={{ fontStyle: 'italic' }}>{msg}</Small></View>}
+      </Sheet>
+    );
   }
 
   if (ask) {
@@ -207,14 +248,28 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
       {/* 1. Who */}
       <View style={s.part}>
         <SheetStep n={1} label="Who" done={!!who} />
-        {who ? (
+        {typing && !client ? (
+          <View style={s.newForm}>
+            <View style={s.newHead}>
+              <View style={s.addIcon}><Ionicons name="person-add" size={16} color={colors.primary} /></View>
+              <Text style={[s.resultName, { flex: 1 }]}>New client</Text>
+              <Pressable onPress={() => { setTyping(false); setNewName(null); }} hitSlop={10} accessibilityRole="button">
+                <Text style={s.link}>Pick existing</Text>
+              </Pressable>
+            </View>
+            <Field label="Full name" value={newName ?? ''} onChangeText={setNewName} placeholder="e.g. Keisha Mohammed" autoCapitalize="words" />
+            <Field label="Phone (WhatsApp)" keyboardType="phone-pad" value={newPhone} onChangeText={setNewPhone} placeholder="e.g. 868 555 1234" />
+            <Field label="Email (optional, for reminders)" keyboardType="email-address" autoCapitalize="none" value={newEmail}
+              onChangeText={setNewEmail} placeholder="e.g. keisha@gmail.com" hint="Birthday and notes can be added later on their profile." />
+          </View>
+        ) : who ? (
           <View style={s.picked}>
             <Avatar name={who} seed={client?.id} size={40} />
             <View style={{ flex: 1 }}>
               <Text style={s.pickedName}>{who}</Text>
               <Small>{client ? client.phone ?? 'No phone saved' : 'New client'}</Small>
             </View>
-            {!options.clientId && <Pressable onPress={() => { setClient(null); setNewName(null); }} hitSlop={10} accessibilityRole="button">
+            {!options.clientId && <Pressable onPress={() => { setClient(null); setNewName(null); setTyping(false); }} hitSlop={10} accessibilityRole="button">
               <Text style={s.link}>Change</Text>
             </Pressable>}
           </View>
@@ -243,17 +298,14 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
                   </Pressable>
                 )}
               </View>
-            ) : recentClients.length > 0 && (
+            ) : (
               <PillRow>
+                <Pill label="+ New client" onPress={() => { haptic.tap(); setTyping(true); setNewName(''); }} />
                 {recentClients.map((c) => <Pill key={c.id} label={c.full_name.split(' ').slice(0, 2).map((w, i) => i ? w[0] + '.' : w).join(' ')}
                   onPress={() => pickClient(c)} />)}
               </PillRow>
             )}
           </>
-        )}
-        {newName !== null && (
-          <Field label="Their phone (for WhatsApp and reminders)" keyboardType="phone-pad" value={newPhone} onChangeText={setNewPhone}
-            placeholder="e.g. 868 555 1234" hint="Birthday, email and notes can be added later on their profile." />
         )}
       </View>
 
@@ -278,7 +330,7 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
             <View style={s.priceBox}>
               <Text style={s.cur}>TT$</Text>
               <TextInput style={s.priceInput} keyboardType="decimal-pad" value={price} onChangeText={(t) => { setPrice(t); setAmount(''); }}
-                placeholder={String(Number(service.price))} placeholderTextColor={colors.text} accessibilityLabel="Price" selectTextOnFocus />
+                placeholder={String(Number(service.price))} placeholderTextColor={colors.text} accessibilityLabel="Price" />
             </View>
           </View>
         )}
@@ -324,7 +376,7 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
             <View style={s.priceBox}>
               <Text style={s.cur}>TT$</Text>
               <TextInput style={s.priceInput} keyboardType="decimal-pad" value={amount} onChangeText={setAmount}
-                placeholder={String(value)} placeholderTextColor={colors.text} accessibilityLabel="Amount paid" selectTextOnFocus />
+                placeholder={String(value)} placeholderTextColor={colors.text} accessibilityLabel="Amount paid" />
             </View>
           </View>
         )}
@@ -363,11 +415,17 @@ const s = StyleSheet.create({
     borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 52 },
   resultName: { fontFamily: fonts.bodyBold, fontSize: 15 },
   addIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' },
+  newForm: { gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.cream },
+  newHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  bookedBox: { alignItems: 'center', gap: 4, paddingVertical: space.lg, backgroundColor: colors.cream, borderRadius: radius.lg },
+  bookedDay: { fontFamily: fonts.heading, fontSize: 24, color: colors.primaryDeep },
+  bookedTime: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
+  preview: { padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   priceBox: { flexDirection: 'row', alignItems: 'center', borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
     paddingHorizontal: 10, minHeight: 42, width: 130 },
   cur: { color: colors.textMuted, fontFamily: fonts.bodyBold, fontSize: 14 },
-  priceInput: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 16, paddingVertical: 8, paddingLeft: 4, textAlign: 'right' },
+  priceInput: { flex: 1, minWidth: 0, width: '100%', outlineWidth: 0, fontFamily: fonts.bodyBold, fontSize: 16, paddingVertical: 8, paddingLeft: 4, textAlign: 'right' },
   warn: { color: colors.warning, fontFamily: fonts.bodyBold },
   error: { color: colors.danger, fontFamily: fonts.bodyBold, fontSize: 14, textAlign: 'center' },
   addNote: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', paddingVertical: 4 },

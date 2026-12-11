@@ -104,7 +104,7 @@ export const type = {
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32 };
-export const radius = { sm: 8, md: 12, lg: 14, xl: 22, pill: 999 };
+export const radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 };
 
 // Wider than this, the app shows the left sidebar instead of the bottom tabs
 export const WIDE = 900;
@@ -113,7 +113,7 @@ export const touch = { min: 48 };   // smallest comfortable tap target
 // Minimal: cards are mostly drawn by a hairline border, with only a whisper of shadow
 export const shadow = {
   card: {
-    shadowColor: '#6E2427', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
+    shadowColor: '#8A5A3C', shadowOpacity: 0.07, shadowRadius: 14, shadowOffset: { width: 0, height: 4 }, elevation: 2,
   },
   raised: {
     shadowColor: '#6E2427', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6,

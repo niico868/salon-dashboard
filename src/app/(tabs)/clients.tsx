@@ -63,10 +63,10 @@ export default function Clients() {
             <EmptyState icon="people-outline" title="No clients yet" message="Add your first client to start booking."
               actionLabel="Add client" onAction={() => router.push('/client/new')} />
           )}
-          renderItem={({ item, index }) => (
+          ItemSeparatorComponent={() => <View style={{ height: space.sm }} />}
+          renderItem={({ item }) => (
             <ListRow title={item.full_name} subtitle={item.phone ?? 'No phone number saved'}
               left={<Avatar name={item.full_name} seed={item.id} />}
-              style={{ ...s.row, ...(index === 0 ? s.first : null), ...(index === (list?.length ?? 0) - 1 ? s.last : s.divider) }}
               onPress={() => router.push(`/client/${item.id}`)} />
           )} />
       )}
@@ -81,8 +81,4 @@ const s = StyleSheet.create({
   searchInput: { flex: 1, fontSize: 17, paddingVertical: 10, fontFamily: fonts.body },
   list: { padding: space.lg, paddingTop: space.sm, width: '100%', maxWidth: 640, alignSelf: 'center' },
   count: { color: colors.textMuted, fontSize: 14, marginBottom: space.sm },
-  row: { borderRadius: 0, shadowOpacity: 0, elevation: 0 },
-  first: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
-  last: { borderBottomLeftRadius: radius.lg, borderBottomRightRadius: radius.lg },
-  divider: { borderBottomWidth: 1, borderBottomColor: colors.border },
 });

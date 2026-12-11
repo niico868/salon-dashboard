@@ -10,7 +10,8 @@ import LoadError from '../../components/LoadError';
 import Screen from '../../components/Screen';
 import { useToast } from '../../components/Toast';
 import { Heading, Small } from '../../components/Typography';
-import { buildBirthday, MONTHS, parseBirthday, phoneLooksValid } from '../../lib/birthdayInput';
+import { buildBirthday, parseBirthday, phoneLooksValid } from '../../lib/birthdayInput';
+import BirthdayPicker from '../../components/BirthdayPicker';
 import { haptic } from '../../lib/motion';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
@@ -103,29 +104,7 @@ export default function ClientForm() {
           hint="Used for WhatsApp and calls" error={phoneError} />
         <Field label="Email" autoCapitalize="none" keyboardType="email-address" value={f.email} onChangeText={set('email')}
           placeholder="e.g. keisha@gmail.com" />
-        <Text style={s.birthdayLabel}>Birthday</Text>
-        <View style={s.months}>
-          {MONTHS.map((label, i) => {
-            const on = birthday.month === i + 1;
-            return (
-              <Pressable key={label} style={[s.month, on && s.monthOn]} accessibilityRole="radio" accessibilityState={{ checked: on }}
-                onPress={() => { haptic.tap(); setBirthday((b) => ({ ...b, month: on ? null : i + 1 })); }}>
-                <Text style={[s.monthText, on && { color: colors.textOnPrimary }]}>{label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
-        <View style={s.birthdayRow}>
-          <View style={{ flex: 1 }}>
-            <Field label="Day" keyboardType="number-pad" value={birthday.day} placeholder="e.g. 21" maxLength={2}
-              onChangeText={(day) => setBirthday((b) => ({ ...b, day }))} />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field label="Year (optional)" keyboardType="number-pad" value={birthday.year} placeholder="e.g. 1985" maxLength={4}
-              onChangeText={(year) => setBirthday((b) => ({ ...b, year }))} />
-          </View>
-        </View>
-        {!!birthdayError && <Small style={{ color: colors.danger }}>{birthdayError}</Small>}
+        <BirthdayPicker value={birthday} onChange={setBirthday} error={birthdayError} />
       </Card>
 
       <Card>
@@ -172,13 +151,6 @@ export default function ClientForm() {
 }
 
 const s = StyleSheet.create({
-  birthdayLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
-  months: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
-  month: { flexGrow: 1, flexBasis: '14%', minHeight: 44, alignItems: 'center', justifyContent: 'center', borderRadius: radius.md,
-    borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface },
-  monthOn: { backgroundColor: colors.primary, borderColor: colors.primary },
-  monthText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
-  birthdayRow: { flexDirection: 'row', gap: space.md },
   followLabel: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.primaryDeep },
   chips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   chip: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary, borderRadius: radius.pill,

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta httpEquiv="X-UA-Compatible" content="IE=edge" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, shrink-to-fit=no, viewport-fit=cover" />
     <title>%WEB_TITLE%</title>
 
     <!-- Installable web app ("Add to Home Screen"). iPhone only allows push alerts once it's added. -->
@@ -27,6 +27,10 @@
       body {
         overflow: hidden;
       }
+      /* A rigid frame: nothing slides sideways and a double-tap never zooms */
+      html, body, #root { overflow-x: hidden; max-width: 100vw; touch-action: pan-x pan-y; overscroll-behavior: none; }
+      input, textarea { min-width: 0; max-width: 100%; font-size: max(16px, 1em); }
+      [data-sheet-body] { overflow-x: hidden !important; }
       /* These styles make the root element full-height */
       #root {
         display: flex;

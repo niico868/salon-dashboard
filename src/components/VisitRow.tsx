@@ -30,7 +30,7 @@ export default function VisitRow({ a, onChanged, showDay, last }: {
   const web = a.notes?.startsWith('[Website]');
   return (
     <QuickStatusRow a={a} onChanged={onChanged}>
-      <PressableScale onPress={() => router.push(`/appointment/${a.id}`)} style={[s.row, !last && s.divider]}
+      <PressableScale onPress={() => router.push(`/appointment/${a.id}`)} style={s.row}
         accessibilityRole="button" accessibilityLabel={`${format(start, 'h:mm a')}, ${a.client_name}, ${a.service_name}`}>
         <View style={s.time}>
           {showDay && <Text style={s.day}>{format(start, 'EEE d')}</Text>}
@@ -47,23 +47,23 @@ export default function VisitRow({ a, onChanged, showDay, last }: {
           <View style={s.chips}>
             <TreatmentChip status={a.status} late={late} small />
             {(a.status === T.awaiting || a.status === T.done) && <VisitPaymentChip a={a} small />}
+            {canTake && (
+              <Pressable onPress={() => openCheckout(a.id)} style={({ hovered }: any) => [s.take, hovered && { backgroundColor: colors.primaryDeep }]}
+                accessibilityRole="button" accessibilityLabel={`Take ${TTDshort(owes)} from ${a.client_name}`} hitSlop={6}>
+                <Text style={s.takeText}>Take {TTDshort(owes)}</Text>
+              </Pressable>
+            )}
           </View>
         </View>
-        {canTake && (
-          <Pressable onPress={() => openCheckout(a.id)} style={({ hovered }: any) => [s.take, hovered && { backgroundColor: colors.primaryDeep }]}
-            accessibilityRole="button" accessibilityLabel={`Take ${TTDshort(owes)} from ${a.client_name}`} hitSlop={6}>
-            <Text style={s.takeText}>Take {TTDshort(owes)}</Text>
-          </Pressable>
-        )}
       </PressableScale>
     </QuickStatusRow>
   );
 }
 
 const s = StyleSheet.create({
+  // Each visit is its own small white card on the cream section, so the eye reads one booking at a time
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.md,
-    backgroundColor: colors.surface, minHeight: 72 },
-  divider: { borderBottomWidth: 1, borderBottomColor: colors.border },
+    backgroundColor: colors.surface, minHeight: 72, borderRadius: radius.md, borderWidth: 1, borderColor: '#F0E6DE' },
   time: { width: 52, alignItems: 'flex-start' },
   day: { fontSize: 11, color: colors.textMuted, fontFamily: fonts.bodyBold },
   clock: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
@@ -71,7 +71,7 @@ const s = StyleSheet.create({
   nameLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   name: { fontFamily: fonts.bodyBold, fontSize: 16, flexShrink: 1 },
   service: { fontSize: 14, color: colors.textSoft },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
-  take: { backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 38, justifyContent: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
+  take: { backgroundColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 14, minHeight: 34, justifyContent: 'center', marginLeft: 'auto' },
   takeText: { color: colors.textOnPrimary, fontFamily: fonts.bodyBold, fontSize: 14 },
 });

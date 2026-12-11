@@ -6,6 +6,7 @@ import { Text } from '../../components/AppText';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import ChangePassword from '../../components/ChangePassword';
+import Frost, { FROST } from '../../components/Frost';
 import Logo from '../../components/Logo';
 import PasscodePrompt from '../../components/PasscodePrompt';
 import PressableScale from '../../components/PressableScale';
@@ -80,6 +81,7 @@ export default function Settings() {
       <PageHint page="more" text="Your inbox, services, marketing emails, booking alerts and your login all live here." />
       <Text style={s.group}>Your salon</Text>
       <View style={s.list}>
+        <Frost />
         <Row icon="chatbubbles-outline" label="Inbox" hint="Website messages and enquiries" onPress={() => router.push('/inbox')} />
         <Row icon="pricetags-outline" label="Services and prices" hint="See or change what you offer" onPress={() => router.push('/services')} />
         <Row icon="mail-outline" label="Marketing" hint="Offers, reminders, aftercare emails" onPress={() => router.push('/marketing')} last />
@@ -112,6 +114,7 @@ export default function Settings() {
       </Card>
 
       <View style={s.list}>
+        <Frost />
       <Row icon="bulb-outline" label="Show page tips again" hint="Bring back the short tip at the top of each page"
         onPress={async () => { await resetHints(); toast.show('Page tips are back on every page'); }} />
       <Row icon="key-outline" label="Change passcode" hint="The code that protects your prices" onPress={() => setChanging(true)} />
@@ -145,11 +148,11 @@ export default function Settings() {
 }
 
 const s = StyleSheet.create({
-  list: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  list: { backgroundColor: FROST.mid, borderRadius: radius.lg, borderWidth: 1, borderColor: FROST.border, overflow: 'hidden' },
   group: { fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.textMuted, marginTop: space.sm },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md,
-    minHeight: 64, borderBottomWidth: 1, borderBottomColor: colors.border },
-  iconCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
+    minHeight: 64, borderBottomWidth: 1, borderBottomColor: FROST.border },
+  iconCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: fonts.bodyBold, fontSize: 16 },
   alertHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },

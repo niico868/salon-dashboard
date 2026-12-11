@@ -50,6 +50,7 @@ export default function AppointmentDetail() {
   const [savingTime, setSavingTime] = useState(false);
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [form, setForm] = useState<Enquiry | null>(null); // the client's latest website form, if recent
 
   const load = useCallback(async () => {
@@ -61,8 +62,9 @@ export default function AppointmentDetail() {
     setLoadError(false);
     setA(ar.data as AppointmentBalance);
     setPays((pr.data as Payment[]) ?? []);
-    const { data: client } = await supabase.from('clients').select('phone').eq('id', ar.data.client_id).maybeSingle();
+    const { data: client } = await supabase.from('clients').select('phone, email').eq('id', ar.data.client_id).maybeSingle();
     setPhone(client?.phone ?? null);
+    setEmail(client?.email ?? null);
     // Their answers from a website form (VIP consultation, treatment finder...) in the 90 days before this visit
     const before = new Date(ar.data.starts_at);
     const { data: forms } = await supabase.from('enquiries').select('*').eq('client_id', ar.data.client_id)
@@ -84,7 +86,14 @@ export default function AppointmentDetail() {
     if (error) return Alert.alert('Reschedule failed', error.message);
     await cancelAppointmentReminder(id);
     await scheduleAppointmentReminder(id, a!.client_name, a!.service_name, newStart);
-    toast.show('Rescheduled');
+    // Same rules as a cancellation: the email waits 10 minutes (so a slip can be undone), and a booking
+    // changed within 10 minutes of being made counts as fixing a typo, so it sends nothing.
+    const first = a!.client_name.split(' ')[0];
+    const fresh = !!a!.created_at && Date.now() - new Date(a!.created_at).getTime() < 10 * 60_000;
+    toast.show(!email ? `Moved. ${first} has no email saved, so message them on WhatsApp`
+      : fresh ? 'Moved. Just booked, so no "moved" email is needed'
+      : a!.status !== 'booked' ? 'Moved'
+      : `Moved. ${first} gets a "new time" email in about 10 minutes`);
     load();
   }
   async function saveNewTime() {

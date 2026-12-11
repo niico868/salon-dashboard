@@ -1,16 +1,23 @@
 import { StyleProp, StyleSheet, View, ViewStyle } from 'react-native';
 import { colors, radius, shadow, space } from '../lib/theme';
+import Frost, { FROST } from './Frost';
 
-// White card drawn by a fine hairline. `tone="cream"` is the cream panel that sits against the white page;
-// `tone="soft"` is a light rose card for highlights.
-export default function Card({ children, style, tone = 'plain' }:
-  { children: React.ReactNode; style?: StyleProp<ViewStyle>; tone?: 'plain' | 'soft' | 'cream' }) {
-  return <View style={[s.card, tone === 'soft' && s.soft, tone === 'cream' && s.cream, style]}>{children}</View>;
+// Every section sits on its own frosted cream card against the white page, with space between cards.
+// `tone="white"` is a plain white card (for things placed on a cream panel); `tone="soft"` is light rose for highlights.
+export default function Card({ children, style, tone = 'frost' }:
+  { children: React.ReactNode; style?: StyleProp<ViewStyle>; tone?: 'frost' | 'plain' | 'white' | 'soft' | 'cream' }) {
+  const frost = tone === 'frost' || tone === 'plain' || tone === 'cream';
+  return (
+    <View style={[s.card, frost && s.frost, tone === 'white' && s.white, tone === 'soft' && s.soft, style]}>
+      {frost && <Frost />}
+      {children}
+    </View>
+  );
 }
 
 const s = StyleSheet.create({
-  card: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.lg, gap: space.sm,
-    borderWidth: 1, borderColor: colors.border, ...shadow.card },
-  soft: { backgroundColor: colors.blush, borderColor: colors.blush, shadowOpacity: 0, elevation: 0 },
-  cream: { backgroundColor: colors.cream, borderColor: colors.cream, shadowOpacity: 0, elevation: 0 },
+  card: { borderRadius: radius.lg, padding: space.lg, gap: space.sm, overflow: 'hidden', borderWidth: 1 },
+  frost: { backgroundColor: FROST.mid, borderColor: FROST.border, ...shadow.card },
+  white: { backgroundColor: colors.surface, borderColor: colors.border },
+  soft: { backgroundColor: colors.blush, borderColor: colors.blush },
 });
