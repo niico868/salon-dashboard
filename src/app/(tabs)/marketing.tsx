@@ -2,23 +2,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
-import { AFTERCARE } from '../../supabase/functions/client-messages/aftercare';
+import { AFTERCARE } from '../../../supabase/functions/client-messages/aftercare';
 import {
   DEFAULT_SETTINGS, DEFAULT_WORDING, PLACEHOLDERS, fillIn, unknownPlaceholders, wordingFor,
   type EmailKind, type EmailSettings, type Wording,
-} from '../../supabase/functions/client-messages/wording';
-import { Text } from '../components/AppText';
-import Button from '../components/Button';
-import Card from '../components/Card';
-import Field from '../components/Field';
-import LoadError from '../components/LoadError';
-import Screen from '../components/Screen';
-import { SkeletonList } from '../components/Skeleton';
-import { useToast } from '../components/Toast';
-import { Heading, Small } from '../components/Typography';
-import { supabase } from '../lib/supabase';
-import { colors, fonts, radius, space } from '../lib/theme';
-import PageHint from '../components/PageHint';
+} from '../../../supabase/functions/client-messages/wording';
+import { Text } from '../../components/AppText';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import Field from '../../components/Field';
+import LoadError from '../../components/LoadError';
+import Screen from '../../components/Screen';
+import { SkeletonList } from '../../components/Skeleton';
+import { useToast } from '../../components/Toast';
+import { Heading, Small } from '../../components/Typography';
+import { supabase } from '../../lib/supabase';
+import { colors, fonts, radius, space } from '../../lib/theme';
+import PageHint from '../../components/PageHint';
 
 type EmailInfo = { kind: EmailKind; label: string; when: string };
 

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import ActionPill from '../../components/ActionPill';
@@ -24,6 +24,7 @@ import { haptic } from '../../lib/motion';
 import { TTD } from '../../lib/money';
 import { waLink } from '../../lib/phone';
 import { BILLABLE_TREATMENT, T } from '../../lib/statuses';
+import { useLoad, useSheets } from '../../lib/sheets';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
 import type { AppointmentBalance, Client, ClientMessage, Enquiry, MessageKind } from '../../lib/types';
@@ -69,7 +70,8 @@ export default function ClientProfile() {
       .order('created_at', { ascending: false }).limit(3);
     setForms(er.error ? [] : (er.data as Enquiry[]));
   }, [id]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoad(load);
+  const { openBooking } = useSheets();
 
   if (loadError) return <Screen><LoadError onRetry={load} /></Screen>;
   if (!c) return <Screen><SkeletonList count={3} /></Screen>;
@@ -97,7 +99,7 @@ export default function ClientProfile() {
         ? `${c.full_name.split(' ')[0]} owes ${TTD(owed)}. Open the Unpaid visit below to take payment.`
         : 'Everything about this client in one place. Tap a visit to change its status or take payment.'} />
       <Card style={{ alignItems: 'center', gap: space.sm }}>
-        <Avatar name={c.full_name} size={72} />
+        <Avatar name={c.full_name} seed={c.id} size={72} />
         <Text style={s.name}>{c.full_name}</Text>
         {c.phone ? <Body style={{ color: colors.textSoft }}>{c.phone}</Body> : null}
         {c.email ? <Small>{c.email}</Small> : null}
@@ -109,7 +111,7 @@ export default function ClientProfile() {
       </Card>
 
       <Button title={`Book ${c.full_name.split(' ')[0]} in`} icon="add-circle" size="lg"
-        onPress={() => router.push(`/appointment/new?clientId=${id}`)} />
+        onPress={() => openBooking({ clientId: id })} />
 
       <View style={s.stats}>
         <Stat label="Visits" value={String(done.length)} />

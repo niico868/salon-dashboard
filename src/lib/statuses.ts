@@ -39,8 +39,8 @@ export const P = { unpaid: 'unpaid', paid: 'paid', cancelled: 'cancelled' } as c
 
 export const PAYMENT: Record<PaymentStatus, { label: string; tone: Tone; means: string }> = {
   unpaid:    { label: 'Unpaid',    tone: 'warning', means: 'Money still to come in.' },
-  paid:      { label: 'Paid',      tone: 'success', means: 'The money is in. Counts in Sales.' },
-  cancelled: { label: 'Cancelled', tone: 'neutral', means: 'Voided or refunded. Left out of Sales.' },
+  paid:      { label: 'Paid',      tone: 'success', means: 'The money is in. Counts in Money.' },
+  cancelled: { label: 'Cancelled', tone: 'neutral', means: 'Voided or refunded. Left out of Money.' },
 };
 
 /** Older rows (before Dec 2026) used other words. Read them safely until the SQL has been run. */

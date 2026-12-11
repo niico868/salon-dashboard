@@ -18,7 +18,7 @@ import { haptic } from '../../lib/motion';
 import { PAYMENT, PAYMENT_STATUSES, TREATMENT, TREATMENT_STATUSES } from '../../lib/statuses';
 import { clearPasscode } from '../../lib/passcode';
 import { supabase } from '../../lib/supabase';
-import { colors, fonts, radius, shadow, space } from '../../lib/theme';
+import { colors, fonts, radius, space } from '../../lib/theme';
 import { disablePush, enablePush, getPushState, type PushState } from '../../lib/webPush';
 import PageHint from '../../components/PageHint';
 
@@ -33,9 +33,9 @@ const ALERT_TEXT: Record<PushState, string> = {
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
-function Row({ icon, label, hint, onPress, danger }: { icon: Icon; label: string; hint?: string; onPress: () => void; danger?: boolean }) {
+function Row({ icon, label, hint, onPress, danger, last }: { icon: Icon; label: string; hint?: string; onPress: () => void; danger?: boolean; last?: boolean }) {
   return (
-    <PressableScale onPress={() => { haptic.tap(); onPress(); }} style={s.row} accessibilityRole="button" accessibilityLabel={label}>
+    <PressableScale onPress={() => { haptic.tap(); onPress(); }} style={[s.row, last && { borderBottomWidth: 0 }]} accessibilityRole="button" accessibilityLabel={label}>
       <View style={[s.iconCircle, danger && { backgroundColor: colors.dangerBg }]}>
         <Ionicons name={icon} size={22} color={danger ? colors.danger : colors.primary} />
       </View>
@@ -48,7 +48,7 @@ function Row({ icon, label, hint, onPress, danger }: { icon: Icon; label: string
   );
 }
 
-export default function More() {
+export default function Settings() {
   const toast = useToast();
   const [changing, setChanging] = useState(false);
   const [changingPassword, setChangingPassword] = useState(false);
@@ -77,11 +77,14 @@ export default function More() {
 
   return (
     <Screen>
-      <PageHint page="more" text="Your settings: services and prices, automatic emails, booking alerts and your login." />
-      <Row icon="pricetags-outline" label="Service menu and prices" hint="See or change what you offer"
-        onPress={() => router.push('/services')} />
-      <Row icon="mail-outline" label="Email marketing" hint="Offers, reminders, aftercare and their words"
-        onPress={() => router.push('/email-marketing')} />
+      <PageHint page="more" text="Your inbox, services, marketing emails, booking alerts and your login all live here." />
+      <Text style={s.group}>Your salon</Text>
+      <View style={s.list}>
+        <Row icon="chatbubbles-outline" label="Inbox" hint="Website messages and enquiries" onPress={() => router.push('/inbox')} />
+        <Row icon="pricetags-outline" label="Services and prices" hint="See or change what you offer" onPress={() => router.push('/services')} />
+        <Row icon="mail-outline" label="Marketing" hint="Offers, reminders, aftercare emails" onPress={() => router.push('/marketing')} last />
+      </View>
+      <Text style={s.group}>App</Text>
 
       <Card>
         <View style={s.alertHead}>
@@ -108,11 +111,12 @@ export default function More() {
         ))}
       </Card>
 
+      <View style={s.list}>
       <Row icon="bulb-outline" label="Show page tips again" hint="Bring back the short tip at the top of each page"
         onPress={async () => { await resetHints(); toast.show('Page tips are back on every page'); }} />
       <Row icon="key-outline" label="Change passcode" hint="The code that protects your prices" onPress={() => setChanging(true)} />
       <Row icon="lock-closed-outline" label="Change password" hint="The password you log in with" onPress={() => setChangingPassword(true)} />
-      <Row icon="log-out-outline" label="Log out" danger onPress={() => Alert.alert('Log out?', 'You will need your email and password to get back in.', [
+      <Row icon="log-out-outline" label="Log out" danger last onPress={() => Alert.alert('Log out?', 'You will need your email and password to get back in.', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Log out', style: 'destructive', onPress: async () => {
           await disablePush().catch(() => {});   // stop this phone getting the owner's alerts
@@ -120,6 +124,7 @@ export default function More() {
           await supabase.auth.signOut();
         } },
       ])} />
+      </View>
 
       <View style={s.footer}>
         <Logo width={140} />
@@ -140,10 +145,12 @@ export default function More() {
 }
 
 const s = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg,
-    padding: space.lg, minHeight: 72, ...shadow.card },
-  iconCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' },
-  label: { fontFamily: fonts.bodyBold, fontSize: 17 },
+  list: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  group: { fontFamily: fonts.bodyBold, fontSize: 12, letterSpacing: 1.2, textTransform: 'uppercase', color: colors.textMuted, marginTop: space.sm },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md,
+    minHeight: 64, borderBottomWidth: 1, borderBottomColor: colors.border },
+  iconCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
+  label: { fontFamily: fonts.bodyBold, fontSize: 16 },
   alertHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   legendRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   footer: { alignItems: 'center', gap: space.xs, marginTop: space.xl, opacity: 0.85 },

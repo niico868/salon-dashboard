@@ -48,9 +48,9 @@ export default function ListRow({ title, subtitle, left, status, right, below, o
 
 const s = StyleSheet.create({
   row: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md,
-    minHeight: touch.min + 16, justifyContent: 'center', gap: space.md, ...shadow.card },
+    minHeight: touch.min + 16, justifyContent: 'center', gap: space.md, borderWidth: 1, borderColor: colors.border, ...shadow.card },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   titleLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
-  title: { flexShrink: 1, fontFamily: fonts.detailSemi, fontSize: 17, color: colors.text },
-  sub: { fontFamily: fonts.detail, fontSize: 15, color: colors.textMuted },
+  title: { flexShrink: 1, fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
+  sub: { fontFamily: fonts.body, fontSize: 14, color: colors.textMuted },
 });

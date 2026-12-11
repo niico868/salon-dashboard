@@ -65,7 +65,7 @@ export default function Clients() {
           )}
           renderItem={({ item, index }) => (
             <ListRow title={item.full_name} subtitle={item.phone ?? 'No phone number saved'}
-              left={<Avatar name={item.full_name} />}
+              left={<Avatar name={item.full_name} seed={item.id} />}
               style={{ ...s.row, ...(index === 0 ? s.first : null), ...(index === (list?.length ?? 0) - 1 ? s.last : s.divider) }}
               onPress={() => router.push(`/client/${item.id}`)} />
           )} />

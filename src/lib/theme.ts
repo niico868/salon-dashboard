@@ -2,33 +2,34 @@
 // Every colour, font, size and spacing in the app comes from here.
 
 export const C = {
-  primary: '#9D3438',     // muted rose-red used for buttons and links on the website
+  primary: '#9D3438',     // rose-red: buttons, links and the one thing to tap on each screen
   primaryDeep: '#6E2427', // pressed / emphasis
   rose: '#E3B8B7',        // soft pink accents
-  blush: '#F8E2E1',       // light pink fills (chips, highlights)
-  cream: '#F9F2ED',       // soft cream cards and sections
-  bg: '#FFFCF9',          // warm white page background
+  blush: '#F8E6E4',       // light rose fills (selected items, chips)
+  cream: '#F7F0EA',       // cream panels that sit against the white page (sidebar, number cards)
+  bg: '#FFFFFF',          // the page: clean white
   ink: '#1D1A19',         // body text
-  taupe: '#60514F',       // secondary text
+  taupe: '#5E504E',       // secondary text
   muted: '#6F605E',       // hints and labels (dark enough to read easily)
-  border: '#EBDEDC',
-  gold: '#996516',        // script accents (greeting), like the website
+  border: '#EEE4DF',      // hairlines between things
+  gold: '#B08D57',        // very fine accents only: thin rules, the active-page mark, avatar rings
   green: '#2A732E',       // money received (deep enough to read on its light green chip)
   danger: '#B00020',
 };
 
-// Font names, as loaded in src/lib/fonts.ts
+// Two font families only: Playfair Display for titles, Lato for everything else.
+// (The Lora and Great Vibes names still point at Lato/Playfair so older code keeps working.)
 export const F = {
-  script: 'GreatVibes_400Regular',      // greeting and toasts
+  script: 'PlayfairDisplay_600SemiBold',
   title: 'PlayfairDisplay_600SemiBold', // screen titles and headings
   titleBold: 'PlayfairDisplay_700Bold',
   body: 'Lato_400Regular',
   bodyMedium: 'Lato_500Medium',
   bodySemi: 'Lato_600SemiBold',
   bodyBold: 'Lato_700Bold',
-  detail: 'Lora_400Regular',          // details: sentences, descriptions, names and labels
-  detailMedium: 'Lora_500Medium',
-  detailSemi: 'Lora_600SemiBold',
+  detail: 'Lato_400Regular',
+  detailMedium: 'Lato_500Medium',
+  detailSemi: 'Lato_600SemiBold',
 };
 
 export const colors = {
@@ -91,24 +92,28 @@ export const fonts = {
 
 // Sizes are a little larger than usual so everything is easy to read at a glance
 export const type = {
-  greeting: { fontFamily: fonts.script, fontSize: 40, lineHeight: 52, color: colors.gold },
-  title: { fontFamily: fonts.title, fontSize: 26, lineHeight: 32, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
+  greeting: { fontFamily: fonts.title, fontSize: 30, lineHeight: 36, color: colors.text },
+  title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 32, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
   heading: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
-  body: { fontFamily: fonts.detail, fontSize: 17, lineHeight: 25, color: colors.text },
-  bodyStrong: { fontFamily: fonts.detailSemi, fontSize: 17, lineHeight: 25, color: colors.text },
-  label: { fontFamily: fonts.detailMedium, fontSize: 15, lineHeight: 21, color: colors.textMuted },
-  small: { fontFamily: fonts.detail, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.text },
+  bodyStrong: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 24, color: colors.text },
+  label: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: colors.textMuted },
+  small: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.textMuted },
   // Lato, because Playfair's old-style numerals make 0.00 look like o.oo
   number: { fontFamily: fonts.bodyBold, fontSize: 24, lineHeight: 30, color: colors.text },
 };
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 32 };
-export const radius = { sm: 8, md: 12, lg: 16, xl: 22, pill: 999 };
+export const radius = { sm: 8, md: 12, lg: 14, xl: 22, pill: 999 };
+
+// Wider than this, the app shows the left sidebar instead of the bottom tabs
+export const WIDE = 900;
 export const touch = { min: 48 };   // smallest comfortable tap target
 
+// Minimal: cards are mostly drawn by a hairline border, with only a whisper of shadow
 export const shadow = {
   card: {
-    shadowColor: '#6E2427', shadowOpacity: 0.07, shadowRadius: 12, shadowOffset: { width: 0, height: 4 }, elevation: 2,
+    shadowColor: '#6E2427', shadowOpacity: 0.035, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1,
   },
   raised: {
     shadowColor: '#6E2427', shadowOpacity: 0.18, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 6,

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { addMonths, format, isSameDay, isSameMonth, isSameWeek, startOfMonth, subMonths } from 'date-fns';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
@@ -19,10 +19,11 @@ import { TTD } from '../../lib/money';
 import { Period, rangeFor, Sales, salesBetween, shift } from '../../lib/sales';
 import { PAYMENT, visitPaymentStatus } from '../../lib/statuses';
 import { colors, fonts, radius, space } from '../../lib/theme';
+import { useLoad, useSheets } from '../../lib/sheets';
 
 const METHOD: Record<string, string> = { cash: 'Cash', card: 'Card', transfer: 'Bank transfer', online: 'Online' };
 
-export default function SalesTab() {
+export default function MoneyTab() {
   const [period, setPeriod] = useState<Period>('week');
   const [anchor, setAnchor] = useState(new Date());
   const [data, setData] = useState<Sales | null>(null);
@@ -42,7 +43,8 @@ export default function SalesTab() {
       .catch(() => { setData(null); setLoadError(true); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, anchor]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoad(load);
+  const { openCheckout } = useSheets();
 
   const now = new Date();
   const isCurrent = period === 'day' ? isSameDay(from, now)
@@ -148,6 +150,12 @@ export default function SalesTab() {
                   </View>
                   <Small>{format(new Date(a.starts_at), 'EEE d MMM')} · {a.service_name}{Number(a.price) > 0 ? ` · ${TTD(Number(a.price))}` : ''}</Small>
                 </Pressable>
+                {visitPaymentStatus(a) === 'unpaid' && Number(a.balance ?? a.price) > 0 && a.status !== 'cancelled' && (
+                  <Pressable onPress={() => openCheckout(a.id)} hitSlop={8} style={s.take}
+                    accessibilityRole="button" accessibilityLabel={`Take payment from ${a.client_name}`}>
+                    <Text style={s.takeText}>Take</Text>
+                  </Pressable>
+                )}
                 {Number(a.price) > 0 && (
                   <Pressable onPress={() => shareAppointmentInvoice(a.id)} hitSlop={8} style={s.pdf}
                     accessibilityRole="button" accessibilityLabel={`Invoice for ${a.client_name}`}>
@@ -176,7 +184,7 @@ export default function SalesTab() {
 
 const s = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center' },
-  arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blush },
+  arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream },
   period: { fontSize: 24, lineHeight: 30, textAlign: 'center' },
   back: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 14, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
@@ -188,6 +196,8 @@ const s = StyleSheet.create({
   inv: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.border },
   nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
   invName: { fontFamily: fonts.bodyBold, fontSize: 17 },
-  pdf: { alignItems: 'center', gap: 2, padding: 8, borderRadius: radius.md, backgroundColor: colors.blush, minWidth: 64 },
+  pdf: { alignItems: 'center', gap: 2, padding: 8, borderRadius: radius.md, backgroundColor: colors.cream, minWidth: 64 },
+  take: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.primary },
+  takeText: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 14 },
   pdfText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 13 },
 });

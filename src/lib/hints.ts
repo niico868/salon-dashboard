@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 // Page tips: one or two lines at the top of a page saying what matters most there.
 // Each page counts its own visits on this phone. A tip shows in full for the first few visits,
 // then folds into a small "Tip" button. "Got it" folds it straight away.
-// More -> "Show page tips again" brings every tip back.
+// Settings -> "Show page tips again" brings every tip back.
 
 const KEY = 'mea.hints.v1';
 export const SHOW_FULL_VISITS = 6;          // full tip for this many visits, then it folds away
