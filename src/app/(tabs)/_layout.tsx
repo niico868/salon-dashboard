@@ -31,6 +31,7 @@ export default function TabLayout() {
       <Tabs.Screen name="inbox" options={sub('Inbox', '/')} />
       <Tabs.Screen name="services" options={sub('Services', '/settings')} />
       <Tabs.Screen name="marketing" options={sub('Marketing', '/settings')} />
+      <Tabs.Screen name="activity" options={sub('Activity', '/settings')} />
       <Tabs.Screen name="settings" options={sub('Settings', '/')} />
     </Tabs>
   );

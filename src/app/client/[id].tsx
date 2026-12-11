@@ -7,6 +7,8 @@ import ActionPill from '../../components/ActionPill';
 import AnswerList from '../../components/AnswerList';
 import { Text } from '../../components/AppText';
 import Avatar from '../../components/Avatar';
+import AvatarPicker from '../../components/AvatarPicker';
+import ConfirmWord from '../../components/ConfirmWord';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import ListRow from '../../components/ListRow';
@@ -25,6 +27,8 @@ import { TTD } from '../../lib/money';
 import { waLink } from '../../lib/phone';
 import { BILLABLE_TREATMENT, T } from '../../lib/statuses';
 import { useLoad, useSheets } from '../../lib/sheets';
+import { reloadAvatars, useClientAvatar } from '../../lib/avatars';
+import { describeEntry, type ActivityEntry } from '../../lib/activity';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
 import type { AppointmentBalance, Client, ClientMessage, Enquiry, MessageKind } from '../../lib/types';
@@ -32,7 +36,6 @@ import type { AppointmentBalance, Client, ClientMessage, Enquiry, MessageKind } 
 const FORM: Record<Enquiry['source'], string> = {
   contact: 'Contact form', consultation: 'VIP consultation form', 'treatment-finder': 'Treatment finder', visit: 'Visiting Trinidad form', other: 'Website form',
 };
-const RECENT_DAYS = 90; // website answers stay on the profile for this long, then the notes keep the record
 
 const MESSAGE_LABEL: Record<MessageKind, string> = {
   reminder_2d: 'Reminder (2 days before)', reminder_1d: 'Reminder (day before)', moved: 'Booking moved',
@@ -49,6 +52,10 @@ export default function ClientProfile() {
   const [messages, setMessages] = useState<ClientMessage[]>([]);
   const [forms, setForms] = useState<Enquiry[]>([]);
   const [now, setNow] = useState(0); // when the visits were loaded, to split upcoming from past
+  const [picking, setPicking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [allForms, setAllForms] = useState(false);
+  const [log, setLog] = useState<ActivityEntry[]>([]);
 
   const load = useCallback(async () => {
     const [cr, vr] = await Promise.all([
@@ -64,14 +71,18 @@ export default function ClientProfile() {
     const mr = await supabase.from('client_messages').select('id, kind, channel, status, error, created_at')
       .eq('client_id', id).order('created_at', { ascending: false }).limit(10);
     setMessages(mr.error ? [] : (mr.data as ClientMessage[]));
-    // What they filled in on the website lately (VIP consultation, treatment finder...)
-    const since = new Date(Date.now() - RECENT_DAYS * 864e5).toISOString();
-    const er = await supabase.from('enquiries').select('*').eq('client_id', id).gte('created_at', since)
-      .order('created_at', { ascending: false }).limit(3);
+    // Consultation history: everything they filled in on the website (VIP consultation, treatment finder...)
+    const er = await supabase.from('enquiries').select('*').eq('client_id', id).order('created_at', { ascending: false });
     setForms(er.error ? [] : (er.data as Enquiry[]));
+    // Changes to this client and their visits (quietly empty until supabase/sql/activity-log.sql has been run)
+    const visitIds = ((vr.data as AppointmentBalance[]) ?? []).map((v) => v.id);
+    const lr = await supabase.from('activity_log').select('*').in('row_id', [id, ...visitIds])
+      .order('at', { ascending: false }).limit(8);
+    setLog(lr.error ? [] : (lr.data as ActivityEntry[]));
   }, [id]);
   useLoad(load);
   const { openBooking } = useSheets();
+  const avatarId = useClientAvatar(id, c?.full_name);
 
   if (loadError) return <Screen><LoadError onRetry={load} /></Screen>;
   if (!c) return <Screen><SkeletonList count={3} /></Screen>;
@@ -81,16 +92,14 @@ export default function ClientProfile() {
   const upcoming = visits.filter((v) => v.status === T.awaiting && new Date(v.starts_at).getTime() >= now).reverse();
   const past = visits.filter((v) => !upcoming.includes(v));
 
-  function remove() {
-    haptic.warning();
-    Alert.alert(`Delete ${c!.full_name}?`, 'This also deletes all their appointments and cannot be undone.', [
-      { text: 'Keep client', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: async () => {
-        const { error } = await supabase.from('clients').delete().eq('id', id);
-        if (error) return Alert.alert('Delete failed', error.message);
-        toast.show('Client deleted');
-        router.back(); } },
-    ]);
+  // Guarded by the safety word. Kept in Activity -> Recently deleted for 60 days, so it can be put back.
+  async function remove() {
+    const { error } = await supabase.from('clients').delete().eq('id', id);
+    if (error) return Alert.alert('Delete failed', error.message);
+    setDeleting(false);
+    reloadAvatars();
+    toast.show('Client deleted. Put back any time in the next 60 days from Activity.');
+    router.back();
   }
 
   return (
@@ -99,7 +108,11 @@ export default function ClientProfile() {
         ? `${c.full_name.split(' ')[0]} owes ${TTD(owed)}. Open the Unpaid visit below to take payment.`
         : 'Everything about this client in one place. Tap a visit to change its status or take payment.'} />
       <Card style={{ alignItems: 'center', gap: space.sm }}>
-        <Avatar name={c.full_name} seed={c.id} size={72} />
+        <Pressable onPress={() => { haptic.tap(); setPicking(true); }} accessibilityRole="button"
+          accessibilityLabel={`Change ${c.full_name.split(' ')[0]}'s picture`} style={s.picture}>
+          <Avatar name={c.full_name} seed={c.id} size={96} />
+          <View style={s.pictureBadge}><Ionicons name="camera-outline" size={15} color={colors.textOnPrimary} /></View>
+        </Pressable>
         <Text style={s.name}>{c.full_name}</Text>
         {c.phone ? <Body style={{ color: colors.textSoft }}>{c.phone}</Body> : null}
         {c.email ? <Small>{c.email}</Small> : null}
@@ -141,8 +154,9 @@ export default function ClientProfile() {
         </Card>
       )}
 
-      {forms.length > 0 && <SectionHeader title="From the website" count={forms.length} />}
-      {forms.map((e) => (
+      {forms.length > 0 && <SectionHeader title="Consultation history" count={forms.length}
+        actionLabel={forms.length > 2 ? (allForms ? 'Show fewer' : 'Show all') : undefined} onAction={() => setAllForms((v) => !v)} />}
+      {(allForms ? forms : forms.slice(0, 2)).map((e) => (
         <Card key={e.id} style={{ gap: space.sm }}>
           <Small>{FORM[e.source]} · {format(new Date(e.created_at), 'EEEE d MMM, h:mm a')}</Small>
           <AnswerList answers={parseAnswers(e.message)} limit={6} />
@@ -156,7 +170,7 @@ export default function ClientProfile() {
           onPress={() => router.push(`/appointment/${v.id}`)} />
       ))}
 
-      <SectionHeader title="Past visits" actionLabel={visits.length > 0 ? 'Statement' : undefined}
+      <SectionHeader title="Appointment history" count={past.length || undefined} actionLabel={visits.length > 0 ? 'Statement' : undefined}
         onAction={() => shareClientStatement(c, visits)} />
       {past.length === 0 && <Body style={{ color: colors.textMuted }}>No past visits yet.</Body>}
       {past.map((v) => (
@@ -189,7 +203,21 @@ export default function ClientProfile() {
         ? <Small>Unsubscribed from emails.</Small>
         : c.marketing_opt_in === false && <Small>Gets reminders and aftercare. Offers and birthday emails are off.</Small>)}
 
-      <Button title="Delete client" icon="trash-outline" variant="danger" onPress={remove} style={{ marginTop: space.xl }} />
+      {log.length > 0 && <SectionHeader title="Changes" actionLabel="Activity log" onAction={() => router.push('/activity')} />}
+      {log.map((e) => {
+        const d = describeEntry(e);
+        return <ListRow key={e.id} title={d.title} subtitle={`${d.who} · ${format(new Date(e.at), 'd MMM yyyy, h:mm a')}`}
+          onPress={() => router.push(`/activity?entry=${e.id}`)} />;
+      })}
+
+      <Button title="Delete client" icon="trash-outline" variant="danger" onPress={() => { haptic.warning(); setDeleting(true); }}
+        style={{ marginTop: space.xl }} />
+
+      <AvatarPicker visible={picking} clientId={c.id} current={avatarId} gender={c.gender ?? null}
+        firstName={c.full_name.split(' ')[0]} onClose={() => { setPicking(false); load(); }} />
+      <ConfirmWord visible={deleting} danger title={`Delete ${c.full_name}?`} action="Delete client"
+        message={`This also deletes their ${visits.length} visit${visits.length === 1 ? '' : 's'}. You can put it all back from Activity → Recently deleted for 60 days.`}
+        onConfirm={remove} onClose={() => setDeleting(false)} />
     </Screen>
   );
 }
@@ -203,6 +231,9 @@ const Stat = ({ label, value, color }: { label: string; value: string; color?: s
 
 const s = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
+  picture: { position: 'relative' },
+  pictureBadge: { position: 'absolute', right: 0, bottom: 2, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.primary,
+    alignItems: 'center', justifyContent: 'center', borderWidth: 2, borderColor: colors.surface },
   name: { fontFamily: fonts.title, fontSize: 26, lineHeight: 32, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center', marginTop: space.xs },
   stats: { flexDirection: 'row', gap: space.sm },

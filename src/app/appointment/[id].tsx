@@ -149,9 +149,10 @@ export default function AppointmentDetail() {
       {editing && <BookingEditor booking={a} onClose={() => setEditing(false)} onSaved={load} />}
       <Card>
         <View style={s.head}>
-          <Avatar name={a.client_name} seed={a.client_id} size={52} />
+          <Avatar name={a.client_name} seed={a.client_id} size={52} link />
           <View style={{ flex: 1, gap: 4 }}>
-            <Text style={s.name}>{a.client_name}</Text>
+            <Text style={s.name} onPress={() => router.push(`/client/${a.client_id}`)} accessibilityRole="link"
+              accessibilityHint="Opens their profile">{a.client_name}</Text>
             <View style={s.chipLine}>
               <Body style={{ color: colors.textSoft }}>{a.service_name}</Body>
               <TreatmentChip status={a.status} late={late} small />

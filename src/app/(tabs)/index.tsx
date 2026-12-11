@@ -155,9 +155,9 @@ export default function TodayPage() {
         const due = new Date(c.follow_up_date + 'T12:00');
         return (
           <View key={c.id} style={s.need}>
-            <Avatar name={c.full_name} seed={c.id} size={36} />
+            <Avatar name={c.full_name} seed={c.id} size={36} link />
             <View style={{ flex: 1 }}>
-              <Text style={s.needTitle}>Follow up: {c.full_name}</Text>
+              <Text style={s.needTitle} onPress={() => router.push(`/client/${c.id}`)} accessibilityRole="link">Follow up: {c.full_name}</Text>
               <Small>{isToday(due) ? 'Due today' : isPast(due) ? `Overdue since ${format(due, 'EEE d MMM')}` : `Due ${format(due, 'EEE d MMM')}`}{c.follow_up_note ? ` · ${c.follow_up_note}` : ''}</Small>
               <View style={s.mini}>
                 {c.phone && <MiniBtn label="WhatsApp" onPress={() => Linking.openURL(waLink(c.phone!))} />}
@@ -169,9 +169,9 @@ export default function TodayPage() {
       })}
       {birthdays.map(({ client: c, date, turning }) => (
         <View key={c.id} style={s.need}>
-          <Avatar name={c.full_name} seed={c.id} size={36} />
+          <Avatar name={c.full_name} seed={c.id} size={36} link />
           <View style={{ flex: 1 }}>
-            <Text style={s.needTitle}>Birthday: {c.full_name}</Text>
+            <Text style={s.needTitle} onPress={() => router.push(`/client/${c.id}`)} accessibilityRole="link">Birthday: {c.full_name}</Text>
             <Small>{isToday(date) ? 'Today' : format(date, 'EEEE d MMM')}{turning ? ` · turning ${turning}` : ''}</Small>
             {c.phone && <View style={s.mini}><MiniBtn label="Send wishes" onPress={() => Linking.openURL(waLink(c.phone!, birthdayMessage(c.full_name, discount)))} /></View>}
           </View>
