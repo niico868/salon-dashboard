@@ -14,6 +14,7 @@ import { buildBirthday, MONTHS, parseBirthday, phoneLooksValid } from '../../lib
 import { haptic } from '../../lib/motion';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
+import PageHint from '../../components/PageHint';
 
 const blank = { full_name: '', phone: '', email: '', preferences: '', notes: '',
   follow_up_date: '', follow_up_note: '' };
@@ -93,6 +94,7 @@ export default function ClientForm() {
 
   return (
     <Screen footer={<Button title={id ? 'Save changes' : 'Save client'} icon="checkmark-circle" size="lg" loading={saving} onPress={save} />}>
+      <PageHint page="client-new" text="Only the name is required. Add an email so they get reminders and aftercare." />
       <Card>
         <Heading>Contact details</Heading>
         <Field label="Full name" required value={f.full_name} onChangeText={set('full_name')} placeholder="e.g. Keisha Mohammed"

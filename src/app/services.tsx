@@ -18,6 +18,7 @@ import { supabase } from '../lib/supabase';
 import { TTD } from '../lib/money';
 import { colors, fonts, radius, space } from '../lib/theme';
 import type { Service } from '../lib/types';
+import PageHint from '../components/PageHint';
 
 type Draft = { id?: string; name: string; category: string; price: string; duration_min: string; active: boolean };
 const EMPTY: Draft = { name: '', category: 'Hair', price: '', duration_min: '60', active: true };
@@ -67,6 +68,7 @@ export default function Services() {
 
   return (
     <Screen onRefresh={load}>
+      <PageHint page="services" text="Your menu and prices. Changing a price here only affects new bookings, not ones already made." />
       {unlocked ? (
         <Card tone="soft">
           <View style={st.lockLine}>
@@ -92,7 +94,7 @@ export default function Services() {
               <View style={{ flex: 1, gap: 2 }}>
                 <Text style={st.name}>{s.name}</Text>
                 <Small>{s.duration_min} min</Small>
-                {!s.active && <StatusChip status="cancelled" label="Not bookable" />}
+                {!s.active && <StatusChip status="hidden" label="Not bookable" />}
               </View>
               <Text style={st.price}>{TTD(Number(s.price))}</Text>
               {unlocked && <Ionicons name="create-outline" size={20} color={colors.primary} />}

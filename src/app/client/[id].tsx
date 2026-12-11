@@ -7,7 +7,6 @@ import ActionPill from '../../components/ActionPill';
 import AnswerList from '../../components/AnswerList';
 import { Text } from '../../components/AppText';
 import Avatar from '../../components/Avatar';
-import BookingChip from '../../components/BookingChip';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import ListRow from '../../components/ListRow';
@@ -15,7 +14,8 @@ import LoadError from '../../components/LoadError';
 import Screen from '../../components/Screen';
 import SectionHeader from '../../components/SectionHeader';
 import { SkeletonList } from '../../components/Skeleton';
-import StatusChip from '../../components/StatusChip';
+import PageHint from '../../components/PageHint';
+import { TreatmentChip, VisitPaymentChip } from '../../components/StatusChip';
 import { useToast } from '../../components/Toast';
 import { Body, Small } from '../../components/Typography';
 import { isFormAnswers, parseAnswers } from '../../lib/answers';
@@ -23,6 +23,7 @@ import { shareAppointmentInvoice, shareClientStatement } from '../../lib/invoice
 import { haptic } from '../../lib/motion';
 import { TTD } from '../../lib/money';
 import { waLink } from '../../lib/phone';
+import { BILLABLE_TREATMENT, T } from '../../lib/statuses';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
 import type { AppointmentBalance, Client, ClientMessage, Enquiry, MessageKind } from '../../lib/types';
@@ -72,10 +73,10 @@ export default function ClientProfile() {
 
   if (loadError) return <Screen><LoadError onRetry={load} /></Screen>;
   if (!c) return <Screen><SkeletonList count={3} /></Screen>;
-  const done = visits.filter((v) => v.status === 'completed');
+  const done = visits.filter((v) => v.status === T.done);
   const spent = visits.reduce((t, v) => t + Number(v.paid), 0);
-  const owed = visits.filter((v) => v.status !== 'cancelled').reduce((t, v) => t + Math.max(0, Number(v.balance)), 0);
-  const upcoming = visits.filter((v) => v.status === 'booked' && new Date(v.starts_at).getTime() >= now).reverse();
+  const owed = visits.filter((v) => BILLABLE_TREATMENT.includes(v.status)).reduce((t, v) => t + Math.max(0, Number(v.balance)), 0);
+  const upcoming = visits.filter((v) => v.status === T.awaiting && new Date(v.starts_at).getTime() >= now).reverse();
   const past = visits.filter((v) => !upcoming.includes(v));
 
   function remove() {
@@ -92,6 +93,9 @@ export default function ClientProfile() {
 
   return (
     <Screen onRefresh={load}>
+      <PageHint page="client" text={owed > 0
+        ? `${c.full_name.split(' ')[0]} owes ${TTD(owed)}. Open the Unpaid visit below to take payment.`
+        : 'Everything about this client in one place. Tap a visit to change its status or take payment.'} />
       <Card style={{ alignItems: 'center', gap: space.sm }}>
         <Avatar name={c.full_name} size={72} />
         <Text style={s.name}>{c.full_name}</Text>
@@ -146,7 +150,7 @@ export default function ClientProfile() {
       {upcoming.length > 0 && <SectionHeader title="Coming up" count={upcoming.length} />}
       {upcoming.map((v) => (
         <ListRow key={v.id} title={v.service_name} subtitle={format(new Date(v.starts_at), 'EEEE d MMM, h:mm a')}
-          right={<StatusChip status="booked" />} accent={colors.primary}
+          right={<TreatmentChip status={v.status} />} accent={colors.primary}
           onPress={() => router.push(`/appointment/${v.id}`)} />
       ))}
 
@@ -159,9 +163,12 @@ export default function ClientProfile() {
             accessibilityLabel={`${v.service_name}, ${format(new Date(v.starts_at), 'EEEE d MMMM yyyy')}`}>
             <Text style={s.visitTitle}>{v.service_name} · {TTD(Number(v.price))}</Text>
             <Small>{format(new Date(v.starts_at), 'EEE d MMM yyyy, h:mm a')}</Small>
-            {v.status === 'completed' && Number(v.balance) <= 0 && Number(v.price) > 0 ? <StatusChip status="completed" /> : <BookingChip a={v} />}
+            <View style={s.chips}>
+              <TreatmentChip status={v.status} late={v.status === T.awaiting} />
+              {BILLABLE_TREATMENT.includes(v.status) && <VisitPaymentChip a={v} />}
+            </View>
           </Pressable>
-          {v.status !== 'cancelled' && Number(v.price) > 0 && (
+          {v.status !== T.cancelled && Number(v.price) > 0 && (
             <Pressable onPress={() => shareAppointmentInvoice(v.id)} hitSlop={8} style={s.pdf}
               accessibilityRole="button" accessibilityLabel={`Invoice for ${v.service_name}, ${format(new Date(v.starts_at), 'd MMMM yyyy')}`}>
               <Ionicons name="document-text-outline" size={20} color={colors.primary} />
@@ -194,6 +201,7 @@ const Stat = ({ label, value, color }: { label: string; value: string; color?: s
 );
 
 const s = StyleSheet.create({
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
   name: { fontFamily: fonts.title, fontSize: 26, lineHeight: 32, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center', marginTop: space.xs },
   stats: { flexDirection: 'row', gap: space.sm },

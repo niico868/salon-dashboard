@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { Alert, Platform } from 'react-native';
 import { birthdaysWithin } from './birthdays';
 import { supabase } from './supabase';
+import { T } from './statuses';
 
 const REMIND_BEFORE_MIN = 60;   // change to 30, 120, etc.
 const BRIEF_HOUR = 8;           // morning brief time (24-hour clock)
@@ -98,7 +99,7 @@ export async function syncReminders() {
 
   const [{ data: appts }, { data: clients }, { data: birthdayClients }] = await Promise.all([
     supabase.from('appointment_balances').select('id, client_name, service_name, starts_at')
-      .eq('status', 'booked').gte('starts_at', now.toISOString()).lt('starts_at', end.toISOString()),
+      .eq('status', T.awaiting).gte('starts_at', now.toISOString()).lt('starts_at', end.toISOString()),
     supabase.from('clients').select('follow_up_date').not('follow_up_date', 'is', null)
       .lte('follow_up_date', format(end, 'yyyy-MM-dd')),
     supabase.from('clients').select('full_name, birthday').not('birthday', 'is', null),

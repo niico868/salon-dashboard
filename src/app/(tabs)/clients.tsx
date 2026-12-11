@@ -12,6 +12,7 @@ import { SkeletonList } from '../../components/Skeleton';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space, touch } from '../../lib/theme';
 import type { Client } from '../../lib/types';
+import PageHint from '../../components/PageHint';
 
 export default function Clients() {
   const [list, setList] = useState<Client[] | null>(null);
@@ -46,6 +47,7 @@ export default function Clients() {
           )}
         </View>
         <Button title="Add a new client" icon="person-add" onPress={() => router.push('/client/new')} />
+        <PageHint page="clients" text="Search by name or phone. Open a client to see their visits, what they owe and their emails." />
       </View>
       {loadError && <View style={{ paddingHorizontal: space.lg }}><LoadError onRetry={() => load(q)} /></View>}
       {list === null && !loadError ? <View style={s.list}><SkeletonList count={4} /></View> : (

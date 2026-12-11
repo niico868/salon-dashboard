@@ -2,7 +2,8 @@ import { differenceInMinutes, format, isToday, setHours, setMinutes, startOfDay 
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './AppText';
 import { colors, fonts, hours as salonHours, radius } from '../lib/theme';
-import { STATUS_WORD } from './StatusChip';
+import { TREATMENT_COLOR } from './StatusChip';
+import { BILLABLE_TREATMENT, TREATMENT } from '../lib/statuses';
 import type { AppointmentBalance } from '../lib/types';
 
 const OPEN_HOUR = salonHours.open, CLOSE_HOUR = salonHours.close;  // free time is only counted inside these
@@ -10,7 +11,6 @@ const VIEW_FROM = OPEN_HOUR, VIEW_TO = CLOSE_HOUR;  // the grid stretches if a b
 const OPEN_DAYS = salonHours.days;
 const HOUR_H = 72;                      // height of one hour in the grid
 const MIN_GAP = 30;                     // shorter free gaps are left unlabeled
-const COLOR = { booked: colors.primary, completed: colors.success } as const;
 
 type Props = {
   date: Date;
@@ -41,7 +41,7 @@ function layout(items: { start: number; end: number; a: AppointmentBalance }[]) 
 
 export default function DayView({ date, appts, onPressAppt, onPressSlot }: Props) {
   const day = startOfDay(date);
-  const active = appts.filter((a) => a.status === 'booked' || a.status === 'completed');
+  const active = appts.filter((a) => BILLABLE_TREATMENT.includes(a.status));
   const items = active
     .map((a) => ({ start: mins(new Date(a.starts_at), day), end: mins(new Date(a.ends_at), day), a }))
     .sort((x, y) => x.start - y.start);
@@ -101,10 +101,10 @@ export default function DayView({ date, appts, onPressAppt, onPressSlot }: Props
           {layout(items).map(({ start, end, a, col, cols }) => (
             <Pressable key={a.id} onPress={() => onPressAppt(a.id)}
               accessibilityRole="button"
-              accessibilityLabel={`${format(new Date(a.starts_at), 'h:mm a')}, ${a.client_name}, ${a.service_name}, ${STATUS_WORD[a.status] ?? a.status}`}
+              accessibilityLabel={`${format(new Date(a.starts_at), 'h:mm a')}, ${a.client_name}, ${a.service_name}, ${TREATMENT[a.status]?.label ?? a.status}`}
               style={[s.appt, {
                 top: top(start) + 1, height: Math.max(top(end) - top(start) - 2, 24),
-                left: `${(col / cols) * 100}%`, width: `${100 / cols}%`, borderLeftColor: COLOR[a.status as keyof typeof COLOR],
+                left: `${(col / cols) * 100}%`, width: `${100 / cols}%`, borderLeftColor: TREATMENT_COLOR[a.status],
               }]}>
               <Text style={s.apptName} numberOfLines={1}>{a.client_name}</Text>
               {end - start >= 45 && (

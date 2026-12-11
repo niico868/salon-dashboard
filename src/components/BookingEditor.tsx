@@ -13,6 +13,7 @@ import { cancelAppointmentReminder, scheduleAppointmentReminder } from '../lib/n
 import { supabase } from '../lib/supabase';
 import { colors, fonts, radius, space, touch } from '../lib/theme';
 import type { AppointmentBalance, Service } from '../lib/types';
+import { T } from '../lib/statuses';
 
 const CONFIRM_WORDS = 'MELT AWAYS';
 
@@ -56,13 +57,13 @@ export default function BookingEditor({ booking: b, onClose, onSaved }: Props) {
       const start = new Date(b.starts_at);
       const serviceChanged = !!service && service.name !== b.service_name;
       const end = serviceChanged ? addMinutes(start, service.duration_min) : new Date(b.ends_at);
-      if (serviceChanged && b.status === 'booked' && !await confirmBookingTime(start, end, 'Save anyway', b.id)) return;
+      if (serviceChanged && b.status === T.awaiting && !await confirmBookingTime(start, end, 'Save anyway', b.id)) return;
       const { error } = await supabase.from('appointments').update({
         price: newPrice, notes: notes.trim() || null,
         ...(serviceChanged ? { service_id: service.id, service_name: service.name, ends_at: end.toISOString() } : {}),
       }).eq('id', b.id);
       if (error) return Alert.alert('Save failed', error.message);
-      if (serviceChanged && b.status === 'booked') {
+      if (serviceChanged && b.status === T.awaiting) {
         await cancelAppointmentReminder(b.id);
         await scheduleAppointmentReminder(b.id, b.client_name, service.name, start);
       }

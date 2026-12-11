@@ -18,6 +18,7 @@ import { useToast } from '../components/Toast';
 import { Heading, Small } from '../components/Typography';
 import { supabase } from '../lib/supabase';
 import { colors, fonts, radius, space } from '../lib/theme';
+import PageHint from '../components/PageHint';
 
 type EmailInfo = { kind: EmailKind; label: string; when: string };
 
@@ -221,6 +222,7 @@ export default function EmailMarketing() {
     <Screen onRefresh={dirty ? undefined : async () => { await load(); }} footer={
       <Button title="Save changes" icon="checkmark-circle" size="lg" loading={saving} disabled={!dirty} onPress={save} />
     }>
+      <PageHint page="email-marketing" text="Emails send themselves, based on each visit's status and date. Edit the wording here, then tap Save." />
       <Card tone={form.paused ? 'soft' : 'plain'}>
         <View style={s.head}>
           <View style={{ flex: 1, gap: 2 }}>
