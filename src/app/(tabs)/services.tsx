@@ -19,6 +19,7 @@ import { TTD } from '../../lib/money';
 import { colors, fonts, radius, space } from '../../lib/theme';
 import type { Service } from '../../lib/types';
 import PageHint from '../../components/PageHint';
+import { FROST } from '../../components/Frost';
 
 type Draft = { id?: string; name: string; category: string; price: string; duration_min: string; active: boolean };
 const EMPTY: Draft = { name: '', category: 'Hair', price: '', duration_min: '60', active: true };
@@ -147,7 +148,7 @@ const st = StyleSheet.create({
   lockText: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.primaryDeep, flex: 1 },
   cat: { fontSize: 14, fontFamily: fonts.bodyBold, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, padding: space.lg,
-    borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+    borderRadius: radius.lg, borderWidth: 1, borderColor: FROST.border },
   name: { fontSize: 17, fontFamily: fonts.bodyBold },
   price: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.primary },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, backgroundColor: colors.surface,

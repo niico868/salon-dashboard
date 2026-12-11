@@ -9,7 +9,7 @@ export const FROST = {
   mid: '#F7EFE8',
   deep: '#F1E5DB',
   edge: 'rgba(255,255,255,0.85)',
-  border: '#EADCD0',
+  border: '#DCC5B1',   // a clear warm outline around every card
 };
 
 export default function Frost() {

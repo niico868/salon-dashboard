@@ -305,7 +305,7 @@ const s = StyleSheet.create({
   dimmed: { opacity: 0.7 },
   section: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: space.md },
   expand: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44 },
-  expandText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primary },
+  expandText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textMuted },
   careHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
   help: { gap: 2, backgroundColor: colors.cream, borderRadius: radius.md, padding: space.md },
   preview: { gap: space.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: space.md },

@@ -18,6 +18,7 @@ import { Text, TextInput } from './AppText';
 import Avatar from './Avatar';
 import Button from './Button';
 import Field from './Field';
+import Frost, { FROST } from './Frost';
 import Sheet, { Pill, PillRow, SheetStep } from './Sheet';
 import TimeSlotPicker from './TimeSlotPicker';
 import { useToast } from './Toast';
@@ -247,7 +248,8 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
 
       {/* 1. Who */}
       <View style={s.part}>
-        <SheetStep n={1} label="Who" done={!!who} />
+        <Frost />
+        <SheetStep n={1} label="Who is it for?" done={!!who} />
         {typing && !client ? (
           <View style={s.newForm}>
             <View style={s.newHead}>
@@ -311,7 +313,8 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
 
       {/* 2. What */}
       <View style={s.part}>
-        <SheetStep n={2} label="What" done={!!service} />
+        <Frost />
+        <SheetStep n={2} label="Which treatment?" done={!!service} />
         <PillRow>
           {(allServices ? services : popular).map((sv) => (
             <Pill key={sv.id} on={service?.id === sv.id} onPress={() => pickService(sv)}
@@ -338,7 +341,8 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
 
       {/* 3. When */}
       <View style={s.part}>
-        <SheetStep n={3} label="When" done={!!start} />
+        <Frost />
+        <SheetStep n={3} label="When?" done={!!start} />
         {!otherDay ? (
           <PillRow>
             {isToday(quickDay) && <Pill icon="flash-outline" label="Now" on={!!start && start.getTime() === nowSlot.getTime()}
@@ -365,7 +369,8 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
 
       {/* 4. Pay */}
       <View style={s.part}>
-        <SheetStep n={4} label="Pay now?" done={paying} />
+        <Frost />
+        <SheetStep n={4} label="Paying now?" done={paying} />
         <PillRow>
           {METHODS.map((m) => <Pill key={m.value} icon={m.icon} label={m.label} on={method === m.value}
             onPress={() => { haptic.tap(); setMethod(m.value); }} />)}
@@ -403,7 +408,9 @@ function fromOptions(o: QuickBookOptions): Date | null {
 }
 
 const s = StyleSheet.create({
-  part: { gap: space.md },
+  // Each question sits on its own frosted cream card
+  part: { gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: FROST.border,
+    backgroundColor: FROST.mid, overflow: 'hidden' },
   picked: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.cream },
   pickedName: { fontFamily: fonts.bodyBold, fontSize: 16 },
   link: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 15 },

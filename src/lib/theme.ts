@@ -56,8 +56,8 @@ export const colors = {
   dangerBg: '#FBE4E6',
   neutral: '#6B6B6B',
   neutralBg: '#EFEDEC',
-  chartReceived: C.primary, // collected money: the brand's rose-red at the bottom of each bar
-  chartDue: '#D4767F',      // still to collect: a pink that still reads on white (3:1)
+  chartReceived: '#A8834F', // collected money: warm gold at the bottom of each bar
+  chartDue: '#D9C7B4',      // still to collect: soft sand on top
   // Money rows: a hint of colour joins a label on the left to its amount on the right
   collect: '#B3261E',       // still to collect / owed (red, 5.9:1 on its band)
   collectBg: '#FDF1F1',
