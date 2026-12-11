@@ -48,7 +48,7 @@ export default function SectionHeader({ title, subtitle, count, actionLabel, onA
         <Pressable onPress={onToggle} hitSlop={6} style={s.toggle} accessibilityRole="button"
           accessibilityState={{ expanded: !collapsed }} accessibilityLabel={toggleLabel}>
           <Animated.View style={{ transform: [{ rotate: turn.interpolate({ inputRange: [0, 1], outputRange: ['0deg', '180deg'] }) }] }}>
-            <Ionicons name="chevron-down" size={20} color={colors.primary} />
+            <Ionicons name="chevron-down" size={20} color={colors.textSoft} />
           </Animated.View>
         </Pressable>
       ) : null}
@@ -60,9 +60,9 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginTop: space.md },
   titles: { flex: 1, gap: 2 },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  count: { minWidth: 26, height: 26, borderRadius: 13, backgroundColor: colors.blush, alignItems: 'center',
+  count: { minWidth: 26, height: 26, borderRadius: 13, backgroundColor: colors.cream, alignItems: 'center',
     justifyContent: 'center', paddingHorizontal: 7 },
-  countText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 14 },
-  link: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 16 },
-  toggle: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' },
+  countText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 14 },
+  link: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 16 },
+  toggle: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
 });

@@ -38,7 +38,7 @@ function Row({ icon, label, hint, onPress, danger, last }: { icon: Icon; label: 
   return (
     <PressableScale onPress={() => { haptic.tap(); onPress(); }} style={[s.row, last && { borderBottomWidth: 0 }]} accessibilityRole="button" accessibilityLabel={label}>
       <View style={[s.iconCircle, danger && { backgroundColor: colors.dangerBg }]}>
-        <Ionicons name={icon} size={22} color={danger ? colors.danger : colors.primary} />
+        <Ionicons name={icon} size={22} color={danger ? colors.danger : colors.textSoft} />
       </View>
       <View style={{ flex: 1 }}>
         <Text style={[s.label, danger && { color: colors.danger }]}>{label}</Text>
@@ -90,9 +90,9 @@ export default function Settings() {
 
       <Card>
         <View style={s.alertHead}>
-          <View style={s.iconCircle}><Ionicons name="notifications-outline" size={22} color={colors.primary} /></View>
+          <View style={s.iconCircle}><Ionicons name="notifications-outline" size={22} color={colors.textSoft} /></View>
           <Text style={[s.label, { flex: 1 }]}>New booking alerts</Text>
-          {push === null ? <ActivityIndicator color={colors.primary} />
+          {push === null ? <ActivityIndicator color={colors.textSoft} />
             : <StatusChip status={push === 'on' ? 'on' : 'off'} />}
         </View>
         {push && <Small>{ALERT_TEXT[push]}</Small>}

@@ -10,7 +10,7 @@ export default function Field({ label, hint, error, required, multiline, style, 
   const [focused, setFocused] = useState(false);
   return (
     <View style={s.wrap}>
-      <Text style={s.label}>{label}{required ? <Text style={{ color: colors.primary }}> *</Text> : null}</Text>
+      <Text style={s.label}>{label}{required ? <Text style={{ color: colors.textSoft }}> *</Text> : null}</Text>
       <TextInput
         placeholderTextColor={colors.placeholder}
         multiline={multiline}

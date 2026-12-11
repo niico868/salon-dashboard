@@ -151,12 +151,12 @@ export default function ClientForm() {
 }
 
 const s = StyleSheet.create({
-  followLabel: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.primaryDeep },
+  followLabel: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text },
   chips: { flexDirection: 'row', gap: space.sm, flexWrap: 'wrap' },
   chip: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary, borderRadius: radius.pill,
     paddingHorizontal: space.lg, minHeight: 44, justifyContent: 'center' },
   chipClear: { borderColor: colors.border },
-  chipText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primary },
+  chipText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textSoft },
   consent: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   consentLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
 });

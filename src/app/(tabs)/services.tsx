@@ -98,7 +98,7 @@ export default function Services() {
                 {!s.active && <StatusChip status="hidden" label="Not bookable" />}
               </View>
               <Text style={st.price}>{TTD(Number(s.price))}</Text>
-              {unlocked && <Ionicons name="create-outline" size={20} color={colors.primary} />}
+              {unlocked && <Ionicons name="create-outline" size={20} color={colors.textSoft} />}
             </Pressable>
           ))}
         </View>
@@ -145,12 +145,12 @@ export default function Services() {
 
 const st = StyleSheet.create({
   lockLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  lockText: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.primaryDeep, flex: 1 },
+  lockText: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.text, flex: 1 },
   cat: { fontSize: 14, fontFamily: fonts.bodyBold, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, padding: space.lg,
     borderRadius: radius.lg, borderWidth: 1, borderColor: FROST.border },
   name: { fontSize: 17, fontFamily: fonts.bodyBold },
-  price: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.primary },
+  price: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.textSoft },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, backgroundColor: colors.surface,
     padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
 });

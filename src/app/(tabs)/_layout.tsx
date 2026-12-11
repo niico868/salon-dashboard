@@ -12,7 +12,7 @@ export default function TabLayout() {
   const back = (to: string) => function Back() { return (
     <Pressable onPress={() => router.navigate(to as never)} hitSlop={12} style={{ paddingHorizontal: 16 }}
       accessibilityRole="button" accessibilityLabel="Back">
-      <Ionicons name="chevron-back" size={26} color={colors.primary} />
+      <Ionicons name="chevron-back" size={26} color={colors.textSoft} />
     </Pressable>
   ); };
   const sub = (title: string, to: string) => ({ title, headerLeft: wide ? undefined : back(to) });
@@ -20,7 +20,7 @@ export default function TabLayout() {
     <Tabs tabBar={() => (wide ? null : <BottomBar />)} screenOptions={{
       headerTitleAlign: wide ? 'left' : 'center',
       headerStyle: { backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border },
-      headerTitleStyle: { fontFamily: fonts.heading, color: colors.text, fontSize: wide ? 26 : 20 },
+      headerTitleStyle: { fontFamily: fonts.heading, color: colors.heading, fontSize: wide ? 26 : 20 },
       headerShadowVisible: false,
       sceneStyle: { backgroundColor: colors.background },
     }}>

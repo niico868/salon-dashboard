@@ -11,7 +11,7 @@ import { colors, fonts, radius } from '../lib/theme';
 //   <StatusChip status="website" label="New" /> for anything else
 
 const TONE: Record<Tone, { fg: string; bg: string }> = {
-  brand:   { fg: colors.primary, bg: colors.blush },
+  brand:   { fg: colors.textSoft, bg: colors.cream },
   success: { fg: colors.success, bg: colors.successBg },
   warning: { fg: colors.warning, bg: colors.warningBg },
   danger:  { fg: colors.danger,  bg: colors.dangerBg },

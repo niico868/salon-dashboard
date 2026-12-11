@@ -75,7 +75,7 @@ export default function MoneyTab() {
       <View style={s.nav}>
         <Pressable onPress={() => setAnchor(shift(period, anchor, -1))} style={s.arrow}
           accessibilityRole="button" accessibilityLabel={`Previous ${period}`}>
-          <Ionicons name="chevron-back" size={26} color={colors.primary} />
+          <Ionicons name="chevron-back" size={26} color={colors.textSoft} />
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Title style={s.period}>{label}</Title>
@@ -87,7 +87,7 @@ export default function MoneyTab() {
         </View>
         <Pressable onPress={() => setAnchor(shift(period, anchor, 1))} style={s.arrow}
           accessibilityRole="button" accessibilityLabel={`Next ${period}`}>
-          <Ionicons name="chevron-forward" size={26} color={colors.primary} />
+          <Ionicons name="chevron-forward" size={26} color={colors.textSoft} />
         </Pressable>
       </View>
 
@@ -185,7 +185,7 @@ export default function MoneyTab() {
                   {Number(a.price) > 0 && owes === 0 && (
                     <Pressable onPress={() => shareAppointmentInvoice(a.id)} hitSlop={8} style={s.pdf}
                       accessibilityRole="button" accessibilityLabel={`Invoice for ${a.client_name}`}>
-                      <Ionicons name="document-text-outline" size={20} color={colors.primary} />
+                      <Ionicons name="document-text-outline" size={20} color={colors.textSoft} />
                       <Text style={s.pdfText}>Invoice</Text>
                     </Pressable>
                   )}
@@ -213,7 +213,7 @@ const s = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center' },
   arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream },
   period: { fontSize: 24, lineHeight: 30, textAlign: 'center' },
-  back: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 14, marginTop: 2 },
+  back: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 14, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, paddingVertical: 4 },
   amount: { fontFamily: fonts.bodyBold },
@@ -230,5 +230,5 @@ const s = StyleSheet.create({
   paidAmt: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.success },
   bar: { height: 5, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden', marginTop: 2, maxWidth: 220 },
   barFill: { height: 5, backgroundColor: colors.gold },
-  pdfText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 13 },
+  pdfText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 13 },
 });

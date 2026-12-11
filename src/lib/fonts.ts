@@ -6,7 +6,7 @@ import { F } from './theme';
 // If a font fails to load, the app carries on with the phone's normal font rather than freezing.
 export function useBrandFonts() {
   const [loaded, error] = useFonts({
-    [F.title]: require('../../assets/fonts/PlayfairDisplay-SemiBold.ttf'),   // headings
+    [F.title]: require('../../assets/fonts/PlayfairDisplay-SemiBoldItalic.ttf'),   // headings, italic (font choice C)
     [F.titleBold]: require('../../assets/fonts/PlayfairDisplay-Bold.ttf'),   // titles, big numbers
     [F.body]: require('../../assets/fonts/Lato-Regular.ttf'),                // body text
     [F.bodyMedium]: require('../../assets/fonts/Lato-Medium.ttf'),

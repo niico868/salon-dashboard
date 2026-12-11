@@ -20,7 +20,7 @@ export default function LoadError({ onRetry, message = "Couldn't load this. Plea
 }
 
 const s = StyleSheet.create({
-  box: { backgroundColor: colors.blush, borderRadius: radius.lg, padding: space.lg, gap: space.md, borderWidth: 1, borderColor: colors.rose },
+  box: { backgroundColor: colors.cream, borderRadius: radius.lg, padding: space.lg, gap: space.md, borderWidth: 1, borderColor: colors.rose },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  text: { color: colors.primaryDeep, fontFamily: fonts.bodyMedium, fontSize: 16, flex: 1 },
+  text: { color: colors.text, fontFamily: fonts.bodyMedium, fontSize: 16, flex: 1 },
 });

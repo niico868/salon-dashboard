@@ -26,7 +26,7 @@ export default function BirthdayPicker({ value, onChange, error }: { value: Birt
     <View style={{ gap: space.sm }}>
       <Pressable style={[s.row, open && s.rowOpen]} accessibilityRole="button" accessibilityLabel={`Birthday: ${set ? label : 'not set'}`}
         onPress={() => { haptic.tap(); setStep(value.month ? 'day' : 'month'); setOpen(!open); }}>
-        <Ionicons name="gift-outline" size={20} color={colors.primary} />
+        <Ionicons name="gift-outline" size={20} color={colors.textSoft} />
         <Text style={s.rowLabel}>Birthday</Text>
         <Text style={[s.rowValue, !set && { color: colors.textMuted }]}>{label}</Text>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textMuted} />
@@ -59,7 +59,7 @@ export default function BirthdayPicker({ value, onChange, error }: { value: Birt
             <>
               <View style={s.dayHead}>
                 <Pressable onPress={() => setStep('month')} hitSlop={8} style={s.back} accessibilityRole="button" accessibilityLabel="Change month">
-                  <Ionicons name="chevron-back" size={16} color={colors.primary} />
+                  <Ionicons name="chevron-back" size={16} color={colors.textSoft} />
                   <Text style={s.backText}>{FULL[(value.month ?? 1) - 1]}</Text>
                 </Pressable>
                 <Text style={s.ask}>Which day?</Text>
@@ -107,7 +107,7 @@ const s = StyleSheet.create({
     borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
   rowOpen: { borderColor: colors.primary },
   rowLabel: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.text },
-  rowValue: { flex: 1, textAlign: 'right', fontFamily: fonts.bodyBold, fontSize: 16, color: colors.primary },
+  rowValue: { flex: 1, textAlign: 'right', fontFamily: fonts.bodyBold, fontSize: 16, color: colors.textSoft },
   panel: { gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.cream },
   ask: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
@@ -120,12 +120,12 @@ const s = StyleSheet.create({
   onText: { color: colors.textOnPrimary },
   dayHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   back: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  backText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primary },
+  backText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textSoft },
   foot: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 36 },
   yearBox: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   yearLabel: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted },
   yearInput: { width: 96, borderWidth: 1, borderColor: colors.border, borderRadius: radius.sm, paddingHorizontal: 10, paddingVertical: 6,
     backgroundColor: colors.surface },
-  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.primary },
+  link: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textSoft },
   error: { color: colors.danger, fontFamily: fonts.bodyBold, fontSize: 14 },
 });

@@ -82,14 +82,14 @@ const s = StyleSheet.create({
   clip: { overflow: 'hidden' },
   text: { fontFamily: fonts.bodyBold, fontSize: 16, textAlign: 'center', flexShrink: 1 },
   lgText: { fontSize: 18 },
-  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.blush },
+  fill: { position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: colors.cream },
   shine: { position: 'absolute', top: -4, bottom: -4, left: 0, width: SHINE_W },
 });
 
 const variants = {
   primary: { box: { backgroundColor: colors.primary }, text: { color: colors.textOnPrimary } },
   success: { box: { backgroundColor: colors.success }, text: { color: colors.textOnPrimary } },
-  outline: { box: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.primary }, text: { color: colors.primary } },
-  ghost:   { box: { backgroundColor: 'transparent' }, text: { color: colors.primary } },
+  outline: { box: { backgroundColor: colors.surface, borderWidth: 1.5, borderColor: '#CDBBAE' }, text: { color: colors.textSoft } },
+  ghost:   { box: { backgroundColor: 'transparent' }, text: { color: colors.textSoft } },
   danger:  { box: { backgroundColor: colors.dangerBg }, text: { color: colors.danger } },
 };

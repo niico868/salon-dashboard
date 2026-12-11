@@ -88,11 +88,11 @@ const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: space.xl },
   card: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xl, gap: space.md,
     width: '100%', maxWidth: 420, alignSelf: 'center' },
-  title: { fontSize: 22, fontFamily: fonts.heading, color: colors.text, textAlign: 'center' },
+  title: { fontSize: 22, fontFamily: fonts.heading, color: colors.heading, textAlign: 'center' },
   hint: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
   input: { borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.md, padding: 14, fontSize: 28,
     textAlign: 'center', letterSpacing: 10, backgroundColor: colors.background },
   pwInput: { borderWidth: 1.5, borderColor: colors.border, borderRadius: radius.md, padding: 14, fontSize: 17,
     backgroundColor: colors.background },
-  link: { textAlign: 'center', color: colors.primary, padding: 6, fontFamily: fonts.bodyBold, fontSize: 15 },
+  link: { textAlign: 'center', color: colors.textSoft, padding: 6, fontFamily: fonts.bodyBold, fontSize: 15 },
 });

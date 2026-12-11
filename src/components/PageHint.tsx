@@ -27,7 +27,7 @@ export default function PageHint({ page, text }: { page: string; text: string })
     return (
       <Pressable onPress={() => { haptic.tap(); setFolded(page, false); }} hitSlop={8} style={s.pill}
         accessibilityRole="button" accessibilityLabel="Show the tip for this page">
-        <Ionicons name="bulb-outline" size={15} color={colors.primary} />
+        <Ionicons name="bulb-outline" size={15} color={colors.textSoft} />
         <Text style={s.pillText}>Tip</Text>
       </Pressable>
     );
@@ -52,8 +52,8 @@ const s = StyleSheet.create({
     borderLeftWidth: 3, borderLeftColor: colors.gold, paddingVertical: space.sm, paddingHorizontal: space.md },
   text: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text },
   close: { paddingHorizontal: 6, paddingVertical: 2 },
-  closeText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.primary },
+  closeText: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textSoft },
   pill: { alignSelf: 'flex-end', flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 4,
     borderRadius: radius.pill, backgroundColor: colors.cream },
-  pillText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.primary },
+  pillText: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textSoft },
 });

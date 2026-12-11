@@ -65,6 +65,6 @@ const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: colors.overlay, justifyContent: 'center', padding: space.xl },
   card: { backgroundColor: colors.surface, borderRadius: radius.xl, padding: space.xl, gap: space.md,
     width: '100%', maxWidth: 420, alignSelf: 'center' },
-  title: { fontSize: 22, fontFamily: fonts.heading, color: colors.text, textAlign: 'center' },
+  title: { fontSize: 22, fontFamily: fonts.heading, color: colors.heading, textAlign: 'center' },
   hint: { fontSize: 15, color: colors.textMuted, textAlign: 'center' },
 });

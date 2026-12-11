@@ -90,7 +90,7 @@ export default function CalendarTab() {
           <View style={s.nav}>
             <Pressable onPress={() => goToDay(addDays(selectedDate, -1))} style={s.arrow}
               accessibilityRole="button" accessibilityLabel="Previous day">
-              <Ionicons name="chevron-back" size={26} color={colors.primary} />
+              <Ionicons name="chevron-back" size={26} color={colors.textSoft} />
             </Pressable>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Heading>{format(selectedDate, 'EEEE d MMMM')}</Heading>
@@ -98,7 +98,7 @@ export default function CalendarTab() {
             </View>
             <Pressable onPress={() => goToDay(addDays(selectedDate, 1))} style={s.arrow}
               accessibilityRole="button" accessibilityLabel="Next day">
-              <Ionicons name="chevron-forward" size={26} color={colors.primary} />
+              <Ionicons name="chevron-forward" size={26} color={colors.textSoft} />
             </Pressable>
           </View>
           {loadError && <View style={{ paddingHorizontal: space.lg }}><LoadError onRetry={load} /></View>}
@@ -125,7 +125,7 @@ export default function CalendarTab() {
                       accessibilityRole="button" accessibilityState={{ selected: on }}
                       accessibilityLabel={`${format(new Date(date.dateString + 'T12:00'), 'EEEE d MMMM')}${marking?.dots?.length ? `, ${marking.dots.length} booking${marking.dots.length === 1 ? '' : 's'}` : ''}`}>
                       <Text style={[s.dayNum, off && { color: colors.outsideMonth }, closed && !on && { color: colors.closedDay },
-                        today && !on && { color: colors.primary, fontFamily: fonts.bodyBold }, on && s.dayNumOn]}>{date.day}</Text>
+                        today && !on && { color: colors.textSoft, fontFamily: fonts.bodyBold }, on && s.dayNumOn]}>{date.day}</Text>
                       <View style={s.dots}>
                         {(marking?.dots ?? []).map((d: { key: string; color: string }) => (
                           <View key={d.key} style={[s.dot, { backgroundColor: on ? colors.textOnPrimary : d.color }]} />
@@ -136,7 +136,7 @@ export default function CalendarTab() {
                 }}
                 theme={{
                   calendarBackground: colors.surface,
-                  todayTextColor: colors.primary, arrowColor: colors.primary,
+                  todayTextColor: colors.text, arrowColor: colors.textSoft,
                   selectedDayBackgroundColor: colors.primary, selectedDayTextColor: colors.textOnPrimary,
                   dayTextColor: colors.text, textDisabledColor: colors.outsideMonth, textInactiveColor: colors.closedDay, monthTextColor: colors.text,
                   dotStyle: { width: 6, height: 6, borderRadius: 3 },
@@ -160,7 +160,7 @@ export default function CalendarTab() {
                 {todayLink}
                 <Pressable onPress={() => openBooking({ date: selected })} style={s.bookBtn} accessibilityRole="button"
                   accessibilityLabel={`Book ${format(selectedDate, 'EEEE d MMMM')}`}>
-                  <Ionicons name="add" size={18} color={colors.primary} />
+                  <Ionicons name="add" size={18} color={colors.textSoft} />
                   <Text style={s.bookText}>Book</Text>
                 </Pressable>
               </View>
@@ -201,11 +201,11 @@ const s = StyleSheet.create({
   goldRule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.gold, opacity: 0.55, marginHorizontal: space.lg },
   bookBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill,
     paddingHorizontal: 12, minHeight: 34, marginLeft: space.sm },
-  bookText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 14 },
+  bookText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 14 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, justifyContent: 'center' },
   dayHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md },
   nav: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, paddingVertical: space.xs },
-  arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blush },
+  arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream },
   todayBtn: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary, marginTop: 4 },
-  todayText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 14 },
+  todayText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 14 },
 });

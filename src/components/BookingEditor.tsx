@@ -81,7 +81,7 @@ export default function BookingEditor({ booking: b, onClose, onSaved }: Props) {
         <View style={s.header}>
           <Text style={s.title}>Edit booking</Text>
           <Pressable onPress={onClose} hitSlop={10} style={s.close} accessibilityRole="button" accessibilityLabel="Close without saving">
-            <Ionicons name="close" size={28} color={colors.primary} />
+            <Ionicons name="close" size={28} color={colors.textSoft} />
           </Pressable>
         </View>
         <ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">
@@ -91,7 +91,7 @@ export default function BookingEditor({ booking: b, onClose, onSaved }: Props) {
             return (
               <Pressable key={sv.id} style={[s.service, on && s.serviceOn]} accessibilityRole="radio" accessibilityState={{ checked: on }}
                 onPress={() => { setService(sv); if (Number(sv.price) > 0) setPrice(String(Number(sv.price))); }}>
-                <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? colors.primary : colors.textMuted} />
+                <Ionicons name={on ? 'radio-button-on' : 'radio-button-off'} size={22} color={on ? colors.text : colors.textMuted} />
                 <Text style={s.serviceName}>{sv.name}</Text>
                 <Text style={s.servicePrice}>{Number(sv.price) > 0 ? TTD(Number(sv.price)) : 'Price needed'}</Text>
               </Pressable>
@@ -122,11 +122,11 @@ const s = StyleSheet.create({
   title: { fontFamily: fonts.title, fontSize: 24, color: colors.text },
   close: { minWidth: touch.min, minHeight: touch.min, alignItems: 'flex-end', justifyContent: 'center' },
   body: { padding: space.lg, gap: space.md, paddingBottom: space.xxl },
-  section: { fontFamily: fonts.heading, fontSize: 20, color: colors.text },
+  section: { fontFamily: fonts.heading, fontSize: 20, color: colors.heading },
   service: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md,
     borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.surface, minHeight: touch.min + 8 },
-  serviceOn: { borderColor: colors.primary, backgroundColor: colors.blush },
+  serviceOn: { borderColor: colors.primary, backgroundColor: colors.cream },
   serviceName: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 17 },
-  servicePrice: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primary },
+  servicePrice: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textSoft },
   confirm: { gap: space.sm, backgroundColor: colors.cream, borderRadius: radius.lg, padding: space.lg },
 });

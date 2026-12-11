@@ -106,5 +106,5 @@ const s = StyleSheet.create({
   taken: { backgroundColor: colors.neutralBg, borderColor: colors.neutralBg },
   takenText: { color: colors.neutral, textDecorationLine: 'line-through' },
   other: { minHeight: 44, justifyContent: 'center' },
-  otherText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primary },
+  otherText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textSoft },
 });

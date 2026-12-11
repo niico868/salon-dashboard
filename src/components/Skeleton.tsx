@@ -16,7 +16,7 @@ export function Skeleton({ width = '100%', height = 16, style }: { width?: Dimen
     loop.start();
     return () => loop.stop();
   }, [pulse, reduced]);
-  return <Animated.View style={[{ width, height, borderRadius: radius.sm, backgroundColor: colors.blush, opacity: pulse }, style]} />;
+  return <Animated.View style={[{ width, height, borderRadius: radius.sm, backgroundColor: colors.cream, opacity: pulse }, style]} />;
 }
 
 // A card-shaped placeholder: use a few of these where a list will appear.

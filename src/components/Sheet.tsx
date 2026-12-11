@@ -57,7 +57,7 @@ export function Pill({ label, on, onPress, icon, muted }: {
   return (
     <Pressable onPress={onPress} style={[s.pill, on && s.pillOn, muted && !on && s.pillMuted]}
       accessibilityRole="radio" accessibilityState={{ checked: !!on }} accessibilityLabel={label}>
-      {icon && <Ionicons name={icon} size={16} color={on ? colors.textOnPrimary : colors.primary} />}
+      {icon && <Ionicons name={icon} size={16} color={on ? colors.textOnPrimary : colors.textSoft} />}
       <Text style={[s.pillText, on && s.pillTextOn]} numberOfLines={1}>{label}</Text>
     </Pressable>
   );
@@ -77,7 +77,7 @@ const s = StyleSheet.create({
   grab: { width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, alignSelf: 'center', marginTop: space.sm },
   head: { flexDirection: 'row', alignItems: 'flex-start', gap: space.md, paddingHorizontal: space.xl, paddingTop: space.lg,
     paddingBottom: space.md, borderBottomWidth: 1, borderBottomColor: colors.border },
-  title: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, color: colors.text },
+  title: { fontFamily: fonts.heading, fontSize: 22, lineHeight: 28, color: colors.heading },
   subtitle: { fontSize: 14, color: colors.textMuted, marginTop: 2 },
   close: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
   body: { padding: space.xl, gap: space.lg },
@@ -86,7 +86,7 @@ const s = StyleSheet.create({
   stepNum: { width: 26, height: 26, borderRadius: 13, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   stepNumText: { color: colors.textOnPrimary, fontFamily: fonts.bodyBold, fontSize: 13 },
   // Question headers use the heading font, so each step reads as its own title
-  stepLabel: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: colors.text },
+  stepLabel: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: colors.heading },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 42, paddingHorizontal: 14, borderRadius: radius.pill,
     borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, maxWidth: '100%' },

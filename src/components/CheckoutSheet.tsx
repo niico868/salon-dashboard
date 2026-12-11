@@ -149,7 +149,7 @@ export default function CheckoutSheet({ appointmentId, onClose, onSaved }: {
             <Field label="Receipt or bank reference (optional)" placeholder="e.g. Ref 48213" value={reference} onChangeText={setReference} />
           ) : (
             <Pressable onPress={() => setMore(true)} accessibilityRole="button" style={s.addRef}>
-              <Ionicons name="add" size={18} color={colors.primary} /><Text style={s.link}>Add a receipt or reference</Text>
+              <Ionicons name="add" size={18} color={colors.textSoft} /><Text style={s.link}>Add a receipt or reference</Text>
             </Pressable>
           ))}
         </>
@@ -167,9 +167,9 @@ const s = StyleSheet.create({
   cur: { fontFamily: fonts.bodyBold, fontSize: 20, color: colors.textMuted },
   amount: { flex: 1, fontFamily: fonts.bodyBold, fontSize: 36, color: colors.text, textAlign: 'center', minWidth: 120 },
   addRef: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start' },
-  link: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 15 },
+  link: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 15 },
   error: { color: colors.danger, fontFamily: fonts.bodyBold, fontSize: 14, textAlign: 'center' },
   paidBox: { alignItems: 'center', gap: 4, paddingVertical: space.md, backgroundColor: colors.successBg, borderRadius: radius.lg },
   paidAmount: { fontFamily: fonts.bodyBold, fontSize: 28, color: colors.success },
-  q: { fontFamily: fonts.heading, fontSize: 19, color: colors.text },
+  q: { fontFamily: fonts.heading, fontSize: 19, color: colors.heading },
 });

@@ -8,7 +8,8 @@ export const C = {
   blush: '#F8E6E4',       // light rose fills (selected items, chips)
   cream: '#F7F0EA',       // cream panels that sit against the white page (sidebar, number cards)
   bg: '#FFFFFF',          // the page: clean white
-  ink: '#1D1A19',         // body text
+  ink: '#1D1A19',
+  heading: '#3B2A26',     // espresso: every heading (font C: Playfair Display italic). Never red on the page.         // body text
   taupe: '#5E504E',       // secondary text
   muted: '#6F605E',       // hints and labels (dark enough to read easily)
   border: '#EEE4DF',      // hairlines between things
@@ -21,7 +22,7 @@ export const C = {
 // (The Lora and Great Vibes names still point at Lato/Playfair so older code keeps working.)
 export const F = {
   script: 'PlayfairDisplay_600SemiBold',
-  title: 'PlayfairDisplay_600SemiBold', // screen titles and headings
+  title: 'PlayfairDisplay_600SemiBoldItalic', // screen titles and headings (italic, font choice C)
   titleBold: 'PlayfairDisplay_700Bold',
   body: 'Lato_400Regular',
   bodyMedium: 'Lato_500Medium',
@@ -42,6 +43,7 @@ export const colors = {
   background: C.bg,
   surface: '#FFFFFF',
   text: C.ink,
+  heading: C.heading,
   textSoft: C.taupe,
   textMuted: C.muted,
   textOnPrimary: '#FFFFFF',
@@ -92,9 +94,9 @@ export const fonts = {
 
 // Sizes are a little larger than usual so everything is easy to read at a glance
 export const type = {
-  greeting: { fontFamily: fonts.title, fontSize: 30, lineHeight: 36, color: colors.text },
-  title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 32, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
-  heading: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: colors.text, fontVariant: ['lining-nums'] as ('lining-nums')[] },
+  greeting: { fontFamily: fonts.heading, fontSize: 30, lineHeight: 36, color: colors.heading },
+  title: { fontFamily: fonts.heading, fontSize: 26, lineHeight: 32, color: colors.heading, fontVariant: ['lining-nums'] as ('lining-nums')[] },
+  heading: { fontFamily: fonts.heading, fontSize: 20, lineHeight: 26, color: colors.heading, fontVariant: ['lining-nums'] as ('lining-nums')[] },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.text },
   bodyStrong: { fontFamily: fonts.bodyBold, fontSize: 16, lineHeight: 24, color: colors.text },
   label: { fontFamily: fonts.bodyMedium, fontSize: 14, lineHeight: 20, color: colors.textMuted },

@@ -132,7 +132,7 @@ const s = StyleSheet.create({
     borderRightWidth: 1, borderRightColor: colors.border },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingHorizontal: space.sm },
   mark: { width: 34, height: 34 },
-  brand: { fontFamily: fonts.heading, fontSize: 20, color: colors.text, lineHeight: 24 },
+  brand: { fontFamily: fonts.heading, fontSize: 20, color: colors.heading, lineHeight: 24 },
   brandSub: { fontSize: 12, color: colors.textMuted, letterSpacing: 0.3 },
   rule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.gold, marginHorizontal: space.sm, opacity: 0.7 },
   newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.primary,

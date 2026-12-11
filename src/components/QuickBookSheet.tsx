@@ -210,7 +210,7 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
           <Button title="Done" variant="outline" onPress={onClose} />
         </View>}>
         <View style={s.bookedBox}>
-          <Ionicons name="calendar-clear-outline" size={34} color={colors.primary} />
+          <Ionicons name="calendar-clear-outline" size={34} color={colors.textSoft} />
           <Text style={s.bookedDay}>{format(booked.when, 'EEEE d MMMM')}</Text>
           <Text style={s.bookedTime}>{format(booked.when, 'h:mm a')}</Text>
           <Small style={{ textAlign: 'center' }}>Reminders go out by email 2 days and 1 day before, if they have an email saved.</Small>
@@ -253,7 +253,7 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
         {typing && !client ? (
           <View style={s.newForm}>
             <View style={s.newHead}>
-              <View style={s.addIcon}><Ionicons name="person-add" size={16} color={colors.primary} /></View>
+              <View style={s.addIcon}><Ionicons name="person-add" size={16} color={colors.textSoft} /></View>
               <Text style={[s.resultName, { flex: 1 }]}>New client</Text>
               <Pressable onPress={() => { setTyping(false); setNewName(null); }} hitSlop={10} accessibilityRole="button">
                 <Text style={s.link}>Pick existing</Text>
@@ -295,8 +295,8 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
                 ))}
                 {!exact && (
                   <Pressable style={s.result} onPress={addNew} accessibilityRole="button">
-                    <View style={s.addIcon}><Ionicons name="person-add" size={16} color={colors.primary} /></View>
-                    <Text style={[s.resultName, { color: colors.primary }]}>Add “{q.trim()}” as a new client</Text>
+                    <View style={s.addIcon}><Ionicons name="person-add" size={16} color={colors.textSoft} /></View>
+                    <Text style={[s.resultName, { color: colors.textSoft }]}>Add “{q.trim()}” as a new client</Text>
                   </Pressable>
                 )}
               </View>
@@ -391,7 +391,7 @@ export default function QuickBookSheet({ options, onClose, onSaved }: {
         <Field label="Notes (optional)" value={notes} onChangeText={setNotes} multiline placeholder="e.g. Prefers the left room" />
       ) : (
         <Pressable onPress={() => setShowNotes(true)} accessibilityRole="button" style={s.addNote}>
-          <Ionicons name="add" size={18} color={colors.primary} /><Text style={s.link}>Add a note</Text>
+          <Ionicons name="add" size={18} color={colors.textSoft} /><Text style={s.link}>Add a note</Text>
         </Pressable>
       )}
     </Sheet>
@@ -413,7 +413,7 @@ const s = StyleSheet.create({
     backgroundColor: FROST.mid, overflow: 'hidden' },
   picked: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.md, backgroundColor: colors.cream },
   pickedName: { fontFamily: fonts.bodyBold, fontSize: 16 },
-  link: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 15 },
+  link: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 15 },
   search: { flexDirection: 'row', alignItems: 'center', gap: space.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
     paddingHorizontal: 12, minHeight: 46, backgroundColor: colors.surface },
   searchInput: { flex: 1, fontSize: 16, paddingVertical: 10 },
@@ -421,11 +421,11 @@ const s = StyleSheet.create({
   result: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.md, paddingVertical: 10,
     borderBottomWidth: 1, borderBottomColor: colors.border, minHeight: 52 },
   resultName: { fontFamily: fonts.bodyBold, fontSize: 15 },
-  addIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' },
+  addIcon: { width: 34, height: 34, borderRadius: 17, backgroundColor: colors.cream, alignItems: 'center', justifyContent: 'center' },
   newForm: { gap: space.sm, padding: space.md, borderRadius: radius.md, backgroundColor: colors.cream },
   newHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   bookedBox: { alignItems: 'center', gap: 4, paddingVertical: space.lg, backgroundColor: colors.cream, borderRadius: radius.lg },
-  bookedDay: { fontFamily: fonts.heading, fontSize: 24, color: colors.primaryDeep },
+  bookedDay: { fontFamily: fonts.heading, fontSize: 24, color: colors.heading },
   bookedTime: { fontFamily: fonts.bodyBold, fontSize: 18, color: colors.text },
   preview: { padding: space.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed' },
   priceRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
@@ -439,5 +439,5 @@ const s = StyleSheet.create({
   askBtns: { flexDirection: 'row', gap: space.sm },
   paidBox: { alignItems: 'center', gap: 4, paddingVertical: space.md, backgroundColor: colors.successBg, borderRadius: radius.lg },
   paidAmount: { fontFamily: fonts.bodyBold, fontSize: 28, color: colors.success },
-  askQ: { fontFamily: fonts.heading, fontSize: 19, color: colors.text },
+  askQ: { fontFamily: fonts.heading, fontSize: 19, color: colors.heading },
 });

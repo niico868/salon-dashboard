@@ -19,5 +19,5 @@ const s = StyleSheet.create({
   card: { borderRadius: radius.lg, padding: space.lg, gap: space.sm, overflow: 'hidden', borderWidth: 1 },
   frost: { backgroundColor: FROST.mid, borderColor: FROST.border, ...shadow.card },
   white: { backgroundColor: colors.surface, borderColor: colors.border },
-  soft: { backgroundColor: colors.blush, borderColor: colors.blush },
+  soft: { backgroundColor: colors.cream, borderColor: colors.cream },
 });

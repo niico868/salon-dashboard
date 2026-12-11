@@ -160,11 +160,11 @@ export default function AppointmentDetail() {
           </View>
         </View>
         <View style={s.when}>
-          <Ionicons name="calendar-outline" size={20} color={colors.primary} />
+          <Ionicons name="calendar-outline" size={20} color={colors.textSoft} />
           <Body style={{ flex: 1 }}>{format(start, 'EEEE d MMMM yyyy')}</Body>
         </View>
         <View style={s.when}>
-          <Ionicons name="time-outline" size={20} color={colors.primary} />
+          <Ionicons name="time-outline" size={20} color={colors.textSoft} />
           <Body style={{ flex: 1 }}>{format(start, 'h:mm a')} to {format(end, 'h:mm a')}</Body>
         </View>
         {!!a.notes && <BookingNotes notes={a.notes} />}
@@ -200,7 +200,7 @@ export default function AppointmentDetail() {
         <View style={s.moneyRow}><Body>Paid so far</Body><Body style={[s.bold, { color: colors.success }]}>{TTD(Number(a.paid))}</Body></View>
         <View style={[s.moneyRow, s.balanceRow]}>
           <Text style={s.balanceLabel}>Still owes</Text>
-          <Text style={[s.balance, { color: noPrice ? colors.warning : balance > 0 ? colors.primary : colors.success }]}>
+          <Text style={[s.balance, { color: noPrice ? colors.warning : balance > 0 ? colors.text : colors.success }]}>
             {noPrice ? 'Price needed' : balance > 0 ? TTD(balance) : 'Nothing'}
           </Text>
         </View>
@@ -265,7 +265,7 @@ function BookingNotes({ notes }: { notes: string }) {
   return (
     <View style={{ gap: space.xs }}>
       <View style={s.when}>
-        <Ionicons name={web ? 'globe-outline' : 'document-text-outline'} size={20} color={colors.primary} />
+        <Ionicons name={web ? 'globe-outline' : 'document-text-outline'} size={20} color={colors.textSoft} />
         <Body style={{ flex: 1 }}>{web ? 'Booked on the website' : 'Notes'}</Body>
       </View>
       {answers.length > 0 && <AnswerList answers={answers} />}

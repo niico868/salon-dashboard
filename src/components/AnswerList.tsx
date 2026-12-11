@@ -34,5 +34,5 @@ const s = StyleSheet.create({
   line: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   label: { width: '40%', fontFamily: fonts.bodyBold, fontSize: 15, lineHeight: 21, color: colors.text },
   value: { flex: 1, fontFamily: fonts.body, fontSize: 15, lineHeight: 21, color: colors.text },
-  more: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primary },
+  more: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textSoft },
 });

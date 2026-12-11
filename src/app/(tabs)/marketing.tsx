@@ -199,7 +199,7 @@ export default function EmailMarketing() {
         <Pressable style={s.expand} onPress={() => setOpen(isOpen ? null : kind)} accessibilityRole="button"
           accessibilityState={{ expanded: isOpen }}>
           <Text style={s.expandText}>{isOpen ? 'Close' : 'Change the words'}</Text>
-          <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+          <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSoft} />
         </Pressable>
         {isOpen && (
           <View style={{ gap: space.md }}>
@@ -285,7 +285,7 @@ export default function EmailMarketing() {
               accessibilityState={{ expanded: isOpen }}>
               <Text style={[s.label, { flex: 1 }]}>{title}</Text>
               <Small>{filled ? 'Added' : 'Empty'}</Small>
-              <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+              <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSoft} />
             </Pressable>
             {isOpen && (
               <Field label={`${title} aftercare points`} multiline value={form.aftercare[title]}

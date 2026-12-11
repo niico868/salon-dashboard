@@ -108,7 +108,7 @@ export default function TodayPage() {
       {!wide && (
         <Pressable onPress={() => router.navigate('/settings')} style={s.profile} accessibilityRole="button"
           accessibilityLabel={inbox > 0 ? `Menu, ${inbox} new website messages` : 'Menu and settings'}>
-          <Ionicons name="person" size={20} color={colors.primary} />
+          <Ionicons name="person" size={20} color={colors.textSoft} />
           {inbox > 0 && <View style={s.profileBadge}><Text style={s.profileBadgeText}>{inbox}</Text></View>}
         </Pressable>
       )}
@@ -119,7 +119,7 @@ export default function TodayPage() {
     <View style={s.stats}>
       <Stat label="Booked today" value={loaded ? String(active.length) : '–'} />
       <Stat label="Taken today" value={loaded ? TTDshort(today?.actual ?? 0) : '–'} color={(today?.actual ?? 0) > 0 ? colors.success : undefined} />
-      <Stat label="Still to collect" value={loaded ? TTDshort(collect) : '–'} color={collect > 0 ? colors.primary : undefined} />
+      <Stat label="Still to collect" value={loaded ? TTDshort(collect) : '–'}  />
     </View>
   );
 
@@ -235,7 +235,7 @@ function Stat({ label, value, color }: { label: string; value: string; color?: s
 function Need({ icon, title, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={s.need} accessibilityRole="button" accessibilityLabel={title}>
-      <View style={s.needIcon}><Ionicons name={icon} size={18} color={colors.primary} /></View>
+      <View style={s.needIcon}><Ionicons name={icon} size={18} color={colors.textSoft} /></View>
       <View style={{ flex: 1 }}>
         <Text style={s.needTitle}>{title}</Text>
         <Small>{sub}</Small>
@@ -256,7 +256,7 @@ function MiniBtn({ label, onPress }: { label: string; onPress: () => void }) {
 const s = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingBottom: space.xs },
   date: { fontSize: 14, color: colors.textMuted, fontFamily: fonts.bodyMedium, marginBottom: 2 },
-  hello: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, color: colors.text },
+  hello: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, color: colors.heading },
   profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.gold,
     alignItems: 'center', justifyContent: 'center' },
   profileBadge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary,
@@ -278,9 +278,9 @@ const s = StyleSheet.create({
   needTitle: { fontFamily: fonts.bodyBold, fontSize: 15 },
   mini: { flexDirection: 'row', gap: space.sm, marginTop: 6 },
   miniBtn: { borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: colors.surface },
-  miniText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 13 },
+  miniText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 13 },
   week: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
   weekTitle: { fontFamily: fonts.bodyBold, fontSize: 15 },
-  track: { height: 6, borderRadius: 3, backgroundColor: colors.blush, overflow: 'hidden' },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.cream, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
 });
