@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { addMonths, format, isSameDay, isSameMonth, isSameWeek, startOfMonth, subMonths } from 'date-fns';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
@@ -15,20 +15,21 @@ import Segmented from '../../components/Segmented';
 import StatCard from '../../components/StatCard';
 import { Body, Heading, Small, Title } from '../../components/Typography';
 import { shareAppointmentInvoice } from '../../lib/invoice';
-import { TTD } from '../../lib/money';
+import { TTD, TTDshort } from '../../lib/money';
 import { Period, rangeFor, Sales, salesBetween, shift } from '../../lib/sales';
 import { PAYMENT, visitPaymentStatus } from '../../lib/statuses';
 import { colors, fonts, radius, space } from '../../lib/theme';
+import { useLoad, useSheets } from '../../lib/sheets';
 
 const METHOD: Record<string, string> = { cash: 'Cash', card: 'Card', transfer: 'Bank transfer', online: 'Online' };
 
-export default function SalesTab() {
+export default function MoneyTab() {
   const [period, setPeriod] = useState<Period>('week');
   const [anchor, setAnchor] = useState(new Date());
   const [data, setData] = useState<Sales | null>(null);
   const [months, setMonths] = useState<{ label: string; value: number }[]>([]);
   const [loadError, setLoadError] = useState(false);
-  const [show, setShow] = useState<'all' | 'unpaid' | 'paid'>('all');
+  const [show, setShow] = useState<'owed' | 'paid' | 'all'>('owed');
   const { from, to } = rangeFor(period, anchor);
 
   const load = useCallback(() => {
@@ -42,7 +43,8 @@ export default function SalesTab() {
       .catch(() => { setData(null); setLoadError(true); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [period, anchor]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoad(load);
+  const { openCheckout } = useSheets();
 
   const now = new Date();
   const isCurrent = period === 'day' ? isSameDay(from, now)
@@ -59,20 +61,21 @@ export default function SalesTab() {
 
   const top = Object.entries(data?.byService ?? {}).sort((a, b) => b[1] - a[1]).slice(0, 5);
   const methods = Object.entries(data?.byMethod ?? {});
-  const list = (data?.list ?? []).filter((a) => show === 'all' || visitPaymentStatus(a) === show);
+  const list = (data?.list ?? []).filter((a) => show === 'all' || visitPaymentStatus(a) === 'unpaid');
+  const received = data?.received ?? [];
   const unpaidCount = (data?.list ?? []).filter((a) => visitPaymentStatus(a) === 'unpaid').length;
 
   return (
     <Screen onRefresh={load}>
       <PageHint page="sales" text={unpaidCount > 0
-        ? `${unpaidCount} visit${unpaidCount === 1 ? ' is' : 's are'} Unpaid in this ${period}. Filter the list below by Unpaid to chase them.`
+        ? `${unpaidCount} visit${unpaidCount === 1 ? ' still owes' : 's still owe'} money in this ${period}. They're in "To collect" below, with a Take button.`
         : 'Paid is money in. Unpaid is still to collect. Only Paid payments count as money taken.'} />
       <Segmented value={period} onChange={(p) => { setPeriod(p); setAnchor(new Date()); }}
         options={[{ value: 'day', label: 'Day' }, { value: 'week', label: 'Week' }, { value: 'month', label: 'Month' }]} />
       <View style={s.nav}>
         <Pressable onPress={() => setAnchor(shift(period, anchor, -1))} style={s.arrow}
           accessibilityRole="button" accessibilityLabel={`Previous ${period}`}>
-          <Ionicons name="chevron-back" size={26} color={colors.primary} />
+          <Ionicons name="chevron-back" size={26} color={colors.textSoft} />
         </Pressable>
         <View style={{ flex: 1, alignItems: 'center' }}>
           <Title style={s.period}>{label}</Title>
@@ -84,7 +87,7 @@ export default function SalesTab() {
         </View>
         <Pressable onPress={() => setAnchor(shift(period, anchor, 1))} style={s.arrow}
           accessibilityRole="button" accessibilityLabel={`Next ${period}`}>
-          <Ionicons name="chevron-forward" size={26} color={colors.primary} />
+          <Ionicons name="chevron-forward" size={26} color={colors.textSoft} />
         </Pressable>
       </View>
 
@@ -130,33 +133,65 @@ export default function SalesTab() {
           </Card>
 
           <Card>
-            <Heading>Bookings and invoices</Heading>
-            {(data?.list ?? []).length > 0 && (
-              <Segmented value={show} onChange={setShow} options={[{ value: 'all', label: 'All' },
-                { value: 'unpaid', label: PAYMENT.unpaid.label }, { value: 'paid', label: PAYMENT.paid.label }]} />
-            )}
-            {list.length === 0 && (
-              <EmptyState icon="receipt-outline" title={show === 'all' ? 'No sales in this period' : `Nothing ${PAYMENT[show].label} here`} />
-            )}
-            {list.map((a) => (
-              <View key={a.id} style={s.inv}>
-                <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${a.id}`)} accessibilityRole="button"
-                  accessibilityLabel={`${a.client_name}, ${format(new Date(a.starts_at), 'EEEE d MMMM')}, ${a.service_name}`}>
-                  <View style={s.nameLine}>
-                    <Text style={s.invName}>{a.client_name}</Text>
-                    <VisitPaymentChip a={a} small />
-                  </View>
-                  <Small>{format(new Date(a.starts_at), 'EEE d MMM')} · {a.service_name}{Number(a.price) > 0 ? ` · ${TTD(Number(a.price))}` : ''}</Small>
-                </Pressable>
-                {Number(a.price) > 0 && (
-                  <Pressable onPress={() => shareAppointmentInvoice(a.id)} hitSlop={8} style={s.pdf}
-                    accessibilityRole="button" accessibilityLabel={`Invoice for ${a.client_name}`}>
-                    <Ionicons name="document-text-outline" size={20} color={colors.primary} />
-                    <Text style={s.pdfText}>Invoice</Text>
+            <Heading>Money list</Heading>
+            <Small>To collect = still owed on visits in this {period}. Paid in = every payment taken, so it adds up to the Paid figure above.</Small>
+            <Segmented value={show} onChange={setShow} options={[
+              { value: 'owed', label: `To collect · ${TTDshort(data?.potential ?? 0)}` },
+              { value: 'paid', label: `Paid in · ${TTDshort(data?.actual ?? 0)}` },
+              { value: 'all', label: 'All visits' }]} />
+            {show === 'paid' ? (
+              received.length === 0
+                ? <EmptyState icon="wallet-outline" title="No payments taken yet" message={`Payments you take in this ${period} show here.`} />
+                : received.map((p) => (
+                  <Pressable key={p.id} style={s.inv} disabled={!p.appointment_id}
+                    onPress={() => p.appointment_id && router.push(`/appointment/${p.appointment_id}`)} accessibilityRole="button"
+                    accessibilityLabel={`${p.client_name}, ${TTD(Number(p.amount))} by ${METHOD[p.method] ?? p.method}`}>
+                    <View style={s.paidDot}><Ionicons name="checkmark" size={16} color={colors.success} /></View>
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={s.invName}>{p.client_name}</Text>
+                      <Small>{format(new Date(p.paid_at), 'EEE d MMM, h:mm a')} · {METHOD[p.method] ?? p.method}</Small>
+                    </View>
+                    <Text style={s.paidAmt}>+{TTD(Number(p.amount))}</Text>
                   </Pressable>
-                )}
-              </View>
-            ))}
+                ))
+            ) : list.length === 0 ? (
+              <EmptyState icon="checkmark-done-outline" title={show === 'owed' ? 'Nothing to collect' : 'No visits in this period'}
+                message={show === 'owed' ? 'Every visit in this period is paid in full.' : undefined} />
+            ) : list.map((a) => {
+              const owes = Math.max(0, Number(a.balance));
+              const paid = Number(a.paid);
+              return (
+                <View key={a.id} style={s.inv}>
+                  <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${a.id}`)} accessibilityRole="button"
+                    accessibilityLabel={`${a.client_name}, ${format(new Date(a.starts_at), 'EEEE d MMMM')}, ${a.service_name}`}>
+                    <View style={s.nameLine}>
+                      <Text style={s.invName}>{a.client_name}</Text>
+                      <VisitPaymentChip a={a} small />
+                    </View>
+                    <Small>{format(new Date(a.starts_at), 'EEE d MMM')} · {a.service_name}</Small>
+                    {Number(a.price) > 0 && paid > 0 && owes > 0 && (
+                      <View style={s.bar} accessibilityLabel={`${TTD(paid)} of ${TTD(Number(a.price))} paid`}>
+                        <View style={[s.barFill, { width: `${Math.min(100, (paid / Number(a.price)) * 100)}%` }]} />
+                      </View>
+                    )}
+                    {Number(a.price) > 0 && paid > 0 && owes > 0 && <Small>{TTD(paid)} paid of {TTD(Number(a.price))}</Small>}
+                  </Pressable>
+                  {owes > 0 && Number(a.price) > 0 && a.status !== 'cancelled' && a.status !== 'no_show' && (
+                    <Pressable onPress={() => openCheckout(a.id)} hitSlop={8} style={s.take}
+                      accessibilityRole="button" accessibilityLabel={`Take payment from ${a.client_name}`}>
+                      <Text style={s.takeText}>Take {TTDshort(owes)}</Text>
+                    </Pressable>
+                  )}
+                  {Number(a.price) > 0 && owes === 0 && (
+                    <Pressable onPress={() => shareAppointmentInvoice(a.id)} hitSlop={8} style={s.pdf}
+                      accessibilityRole="button" accessibilityLabel={`Invoice for ${a.client_name}`}>
+                      <Ionicons name="document-text-outline" size={20} color={colors.textSoft} />
+                      <Text style={s.pdfText}>Invoice</Text>
+                    </Pressable>
+                  )}
+                </View>
+              );
+            })}
           </Card>
 
           {months.some((m) => m.value > 0) && <Card>
@@ -176,9 +211,9 @@ export default function SalesTab() {
 
 const s = StyleSheet.create({
   nav: { flexDirection: 'row', alignItems: 'center' },
-  arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blush },
+  arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream },
   period: { fontSize: 24, lineHeight: 30, textAlign: 'center' },
-  back: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 14, marginTop: 2 },
+  back: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 14, marginTop: 2 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   line: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, paddingVertical: 4 },
   amount: { fontFamily: fonts.bodyBold },
@@ -188,6 +223,12 @@ const s = StyleSheet.create({
   inv: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.border },
   nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
   invName: { fontFamily: fonts.bodyBold, fontSize: 17 },
-  pdf: { alignItems: 'center', gap: 2, padding: 8, borderRadius: radius.md, backgroundColor: colors.blush, minWidth: 64 },
-  pdfText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 13 },
+  pdf: { alignItems: 'center', gap: 2, padding: 8, borderRadius: radius.md, backgroundColor: colors.cream, minWidth: 64 },
+  take: { paddingHorizontal: 14, paddingVertical: 10, borderRadius: radius.md, backgroundColor: colors.primary },
+  takeText: { color: '#fff', fontFamily: fonts.bodyBold, fontSize: 14 },
+  paidDot: { width: 30, height: 30, borderRadius: 15, backgroundColor: colors.successBg, alignItems: 'center', justifyContent: 'center' },
+  paidAmt: { fontFamily: fonts.bodyBold, fontSize: 16, color: colors.success },
+  bar: { height: 5, borderRadius: 3, backgroundColor: colors.border, overflow: 'hidden', marginTop: 2, maxWidth: 220 },
+  barFill: { height: 5, backgroundColor: colors.gold },
+  pdfText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 13 },
 });

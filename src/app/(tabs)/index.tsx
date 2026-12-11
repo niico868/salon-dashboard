@@ -1,105 +1,61 @@
 import { Ionicons } from '@expo/vector-icons';
-import { addDays, format, formatDistanceToNowStrict, isPast, isToday } from 'date-fns';
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
-import { Alert, LayoutChangeEvent, Linking, ScrollView, StyleSheet, View } from 'react-native';
+import { addDays, format, isPast, isToday } from 'date-fns';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { Alert, Linking, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { BarChart } from 'react-native-gifted-charts';
-import ActionPill from '../../components/ActionPill';
-import AnimatedNumber from '../../components/AnimatedNumber';
-import AnswerList from '../../components/AnswerList';
 import { Text } from '../../components/AppText';
 import Avatar from '../../components/Avatar';
-import Button from '../../components/Button';
-import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
-import FadeInView from '../../components/FadeInView';
-import GreetingHeader from '../../components/GreetingHeader';
-import ListRow from '../../components/ListRow';
 import LoadError from '../../components/LoadError';
+import { useInboxCount } from '../../components/Navigation';
+import Panel from '../../components/Panel';
+import Frost, { FROST } from '../../components/Frost';
 import Screen from '../../components/Screen';
-import SectionHeader from '../../components/SectionHeader';
 import { SkeletonList } from '../../components/Skeleton';
-import PageHint from '../../components/PageHint';
-import StatusChip, { TREATMENT_COLOR, VisitChips } from '../../components/StatusChip';
-import StickySectionBar, { BarSection } from '../../components/StickySectionBar';
-import TimeBadge from '../../components/TimeBadge';
 import { useToast } from '../../components/Toast';
-import ToneRow from '../../components/ToneRow';
-import { Body, Label, Small } from '../../components/Typography';
-import { answersToText, parseAnswers } from '../../lib/answers';
-import { BILLABLE_TREATMENT, T } from '../../lib/statuses';
+import { Small } from '../../components/Typography';
+import VisitRow from '../../components/VisitRow';
 import { Birthday, birthdayMessage, birthdaysWithin } from '../../lib/birthdays';
-import { TTD } from '../../lib/money';
+import { TTD, TTDshort } from '../../lib/money';
 import { waLink } from '../../lib/phone';
 import { rangeFor, Sales, salesBetween } from '../../lib/sales';
+import { useLoad, useSheets } from '../../lib/sheets';
+import { BILLABLE_TREATMENT, T } from '../../lib/statuses';
 import { supabase } from '../../lib/supabase';
-import { colors, fonts, space } from '../../lib/theme';
-import type { AppointmentBalance, Client, Enquiry } from '../../lib/types';
-import QuickStatusRow from '../../components/QuickStatusRow';
+import { brand, colors, fonts, radius, space, WIDE } from '../../lib/theme';
+import type { AppointmentBalance, Client } from '../../lib/types';
 
-// Website messages are big cards. Show the newest few so today's bookings stay near the top.
-const ENQUIRIES_SHOWN = 3;
+const UPCOMING_SHOWN = 4;
 
-// Upcoming shows the next few bookings; See all opens the calendar for the rest
-const UPCOMING_SHOWN = 3;
+function greeting(d: Date) {
+  const h = d.getHours();
+  return h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+}
 
-// Home's sections, in order. `short` is the name used in the floating bar's links back.
-type Key = 'attention' | 'today' | 'earnings' | 'upcoming' | 'week';
-const SECTIONS: Record<Key, { title: string; short: string; subtitle: string }> = {
-  attention: { title: 'Attention', short: 'Attention', subtitle: 'Website bookings and messages' },
-  today: { title: 'Today', short: 'Today', subtitle: 'Bookings and appointments' },
-  earnings: { title: 'Earnings', short: 'Earnings', subtitle: "What you've collected today and this week" },
-  upcoming: { title: 'Upcoming', short: 'Upcoming', subtitle: 'Bookings and appointments' },
-  week: { title: 'This week', short: 'This week', subtitle: 'Money collected and still to collect from each day' },
-};
-
-// Chart's left-hand amounts: 1500 reads as 1.5k so the numbers stay narrow
-const shortAmount = (label: string) => {
-  const n = Number(label);
-  if (!Number.isFinite(n)) return label;
-  return n >= 1000 ? `${Math.round(n / 100) / 10}k` : String(Math.round(n));
-};
-
-const SOURCE: Record<Enquiry['source'], string> = {
-  contact: 'Contact form', consultation: 'Consultation request', 'treatment-finder': 'Treatment finder', visit: 'Visit request', other: 'Website',
-};
-
-export default function Dashboard() {
+// Today: the day's bookings, what's been taken and what's still to collect, and the few things that need Krystal.
+export default function TodayPage() {
   const insets = useSafeAreaInsets();
+  const wide = useWindowDimensions().width >= WIDE;
   const toast = useToast();
+  const { openBooking, openCatchUp, catchUpCount } = useSheets();
+  const inbox = useInboxCount();
   const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState(false);
   const [today, setToday] = useState<Sales | null>(null);
   const [week, setWeek] = useState<Sales | null>(null);
-  const [todayList, setTodayList] = useState<AppointmentBalance[]>([]);
+  const [list, setList] = useState<AppointmentBalance[]>([]);
   const [upcoming, setUpcoming] = useState<AppointmentBalance[]>([]);
   const [followUps, setFollowUps] = useState<Client[]>([]);
   const [birthdays, setBirthdays] = useState<Birthday<Client>[]>([]);
-  const [loadError, setLoadError] = useState(false);
-  const [openVisits, setOpenVisits] = useState(0);   // past visits still marked as booked
-  const [owed, setOwed] = useState({ total: 0, visits: 0 });   // money owed for past visits
-  // null = couldn't load (e.g. the enquiries table isn't set up yet); the rest of Home still shows
-  const [enquiries, setEnquiries] = useState<Enquiry[] | null>(null);
-  const [birthdayDiscount, setBirthdayDiscount] = useState<number | undefined>(); // undefined = the usual discount
-  const [allEnquiries, setAllEnquiries] = useState(false);
-  // Every Home section can be folded away with its round arrow button
-  const [collapsed, setCollapsed] = useState<Record<Key, boolean>>(
-    { attention: false, today: false, earnings: false, upcoming: false, week: false });
-
-  // Scroll tracking for the floating bar: where each section starts, and which one is at the top
-  const scrollRef = useRef<ScrollView>(null);
-  const sectionTop = useRef<Partial<Record<Key, number>>>({});
-  const greetingBottom = useRef(160);
-  const barHeight = useRef(96);
-  const scrollY = useRef(0);
-  const [view, setView] = useState<{ bar: boolean; current: Key | null; atTop: boolean }>({ bar: false, current: null, atTop: true });
+  const [owed, setOwed] = useState({ total: 0, visits: 0 });
+  const [discount, setDiscount] = useState<number | undefined>();
 
   const load = useCallback(async () => {
     try {
       const now = new Date();
       const d = rangeFor('day', now), w = rangeFor('week', now);
-
-      const [t, wk, list, next, fu, bd, open, owing] = await Promise.all([
+      const [t, wk, l, next, fu, bd, owing, es] = await Promise.all([
         salesBetween(d.from, d.to),
         salesBetween(w.from, w.to),
         supabase.from('appointment_balances').select('*').neq('status', T.cancelled)
@@ -109,19 +65,19 @@ export default function Dashboard() {
         supabase.from('clients').select('*').not('follow_up_date', 'is', null)
           .lte('follow_up_date', format(addDays(now, 7), 'yyyy-MM-dd')).order('follow_up_date'),
         supabase.from('clients').select('*').not('birthday', 'is', null),
-        supabase.from('appointment_balances').select('id').eq('status', T.awaiting).lt('ends_at', now.toISOString()),
         supabase.from('appointment_balances').select('balance').in('status', BILLABLE_TREATMENT)
-          .gt('balance', 0).lt('starts_at', now.toISOString()),
+          .gt('balance', 0).lt('starts_at', d.from.toISOString()),
+        supabase.from('email_settings').select('birthday_discount').maybeSingle(),
       ]);
-      const queryError = list.error ?? next.error ?? fu.error ?? bd.error ?? open.error ?? owing.error;
-      if (queryError) throw queryError;
+      const err = l.error ?? next.error ?? fu.error ?? bd.error ?? owing.error;
+      if (err) throw err;
       setToday(t); setWeek(wk);
-      setTodayList((list.data as AppointmentBalance[]) ?? []);
+      setList((l.data as AppointmentBalance[]) ?? []);
       setUpcoming((next.data as AppointmentBalance[]) ?? []);
       setFollowUps((fu.data as Client[]) ?? []);
       setBirthdays(birthdaysWithin((bd.data as Client[]) ?? [], now));
-      setOpenVisits(open.data?.length ?? 0);
       setOwed({ total: (owing.data ?? []).reduce((sum, a) => sum + Number(a.balance), 0), visits: owing.data?.length ?? 0 });
+      setDiscount(es.data?.birthday_discount);
       setLoadError(false);
     } catch {
       setLoadError(true);
@@ -129,35 +85,7 @@ export default function Dashboard() {
       setLoaded(true);
     }
   }, []);
-
-  const loadEnquiries = useCallback(async () => {
-    const { data, error } = await supabase.from('enquiries').select('*').eq('status', 'new')
-      .order('created_at', { ascending: false }).limit(20);
-    setEnquiries(error ? null : (data as Enquiry[]));
-  }, []);
-
-  const loadDiscount = useCallback(async () => {
-    const { data } = await supabase.from('email_settings').select('birthday_discount').maybeSingle();
-    setBirthdayDiscount(data?.birthday_discount);
-  }, []);
-
-  useFocusEffect(useCallback(() => { load(); loadEnquiries(); loadDiscount(); }, [load, loadEnquiries, loadDiscount]));
-  const refresh = () => Promise.all([load(), loadEnquiries(), loadDiscount()]);
-
-  async function enquiryDone(id: string) {
-    const { error } = await supabase.from('enquiries').update({ status: 'done', handled_at: new Date().toISOString() }).eq('id', id);
-    if (error) return Alert.alert('Update failed', error.message);
-    toast.show('Message marked as handled');
-    loadEnquiries();
-  }
-
-  function addAsClient(e: Enquiry) {
-    router.push({ pathname: '/client/new', params: {
-      name: e.name, phone: e.phone ?? '', email: e.email ?? '', enquiry: e.id,
-      // One answer per line, so the client's notes read like the form did
-      notes: `Website enquiry (${SOURCE[e.source]}, ${format(new Date(e.created_at), 'd MMM yyyy')})\n${answersToText(parseAnswers(e.message))}`.slice(0, 5000),
-    } });
-  }
+  useLoad(load);
 
   async function clearFollowUp(id: string) {
     const { error } = await supabase.from('clients').update({ follow_up_date: null, follow_up_note: null }).eq('id', id);
@@ -166,283 +94,193 @@ export default function Dashboard() {
     load();
   }
 
-  // Each day's bar: money collected at the bottom (red), what's still to collect stacked on top (pink)
-  const weekBars = (week?.days ?? []).map((d) => ({
-    label: format(d.date, 'EEE'),
-    stacks: [
-      { value: d.actual, color: colors.chartReceived },
-      { value: d.potential, color: colors.chartDue, marginBottom: d.actual > 0 && d.potential > 0 ? 2 : 0 },
-    ],
-  }));
+  const now = new Date();
+  const active = list.filter((a) => a.status !== T.noShow);
+  const collect = today?.potential ?? 0;
+  const needs = (catchUpCount > 0 ? 1 : 0) + (inbox > 0 ? 1 : 0) + (owed.visits > 0 ? 1 : 0) + followUps.length + birthdays.length;
 
-  const stillToCollect = today?.potential ?? 0;
-  const activeToday = todayList.filter((a) => a.status !== T.noShow);
-  const needPrice = activeToday.filter((a) => Number(a.price) <= 0).length;
-  const summary = !loaded ? undefined
-    : activeToday.length === 0 ? 'No bookings today.'
-    : `${activeToday.length} booking${activeToday.length === 1 ? '' : 's'} today` +
-      (stillToCollect > 0 ? ` · ${TTD(stillToCollect)} still to collect` : '') +
-      (needPrice > 0 ? ` · ${needPrice} need${needPrice === 1 ? 's' : ''} a price` : '') +
-      (stillToCollect <= 0 && needPrice === 0 ? ' · all paid' : '');
-  const attention = (enquiries?.length ?? 0) + followUps.length + birthdays.length + (openVisits > 0 ? 1 : 0) + (owed.visits > 0 ? 1 : 0);
-  const hasWeekData = (week?.expected ?? 0) > 0 || (week?.actual ?? 0) > 0;
+  const header = (
+    <View style={[s.header, { paddingTop: wide ? space.xl : insets.top + space.md }]}>
+      <View style={{ flex: 1 }}>
+        <Text style={s.date}>{format(now, 'EEEE d MMMM')}</Text>
+        <Text style={s.hello} accessibilityRole="header">{greeting(now)}, {brand.ownerName}</Text>
+      </View>
+      {!wide && (
+        <Pressable onPress={() => router.navigate('/settings')} style={s.profile} accessibilityRole="button"
+          accessibilityLabel={inbox > 0 ? `Menu, ${inbox} new website messages` : 'Menu and settings'}>
+          <Ionicons name="person" size={20} color={colors.textSoft} />
+          {inbox > 0 && <View style={s.profileBadge}><Text style={s.profileBadgeText}>{inbox}</Text></View>}
+        </Pressable>
+      )}
+    </View>
+  );
 
-  const order: Key[] = [...(attention > 0 ? ['attention' as const] : []), 'today', 'earnings', 'upcoming',
-    ...(hasWeekData ? ['week' as const] : [])];
-  const ACTIONS: Partial<Record<Key, { actionLabel: string; onAction: () => void }>> = {
-    today: { actionLabel: 'Open calendar', onAction: () => router.push('/calendar') },
-    upcoming: { actionLabel: 'See all', onAction: () => router.push('/calendar') },
-    week: { actionLabel: 'Sales details', onAction: () => router.push('/sales') },
-  };
-  const barSection = (k: Key): BarSection => ({ key: k, ...SECTIONS[k], ...ACTIONS[k] });
+  const stats = (
+    <View style={s.stats}>
+      <Stat label="Booked today" value={loaded ? String(active.length) : '–'} />
+      <Stat label="Taken today" value={loaded ? TTDshort(today?.actual ?? 0) : '–'} color={(today?.actual ?? 0) > 0 ? colors.success : undefined} />
+      <Stat label="Still to collect" value={loaded ? TTDshort(collect) : '–'}  />
+    </View>
+  );
 
-  // Works out from the scroll position whether the floating bar shows and which section is current
-  function track(y: number) {
-    scrollY.current = y;
-    let current: Key | null = null;
-    for (const k of order) {
-      const top = sectionTop.current[k];
-      if (top != null && top <= y + barHeight.current + 12) current = k;
-    }
-    const bar = y > greetingBottom.current - 40;
-    const atTop = y < greetingBottom.current;
-    setView((v) => (v.bar === bar && v.current === current && v.atTop === atTop ? v : { bar, current, atTop }));
-  }
+  const catchUp = catchUpCount > 0 && (
+    <Pressable onPress={openCatchUp} style={s.catch} accessibilityRole="button">
+      <View style={s.catchIcon}><Ionicons name="time-outline" size={20} color={colors.warning} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.catchTitle}>{catchUpCount} visit{catchUpCount === 1 ? '' : 's'} ended with nothing marked</Text>
+        <Small>Mark Done, No-show or Cancelled so emails and money stay right.</Small>
+      </View>
+      <Text style={s.catchBtn}>Update</Text>
+    </Pressable>
+  );
 
-  const section = (k: Key) => ({
-    style: s.section,
-    onLayout: (e: LayoutChangeEvent) => { sectionTop.current[k] = e.nativeEvent.layout.y; track(scrollY.current); },
-  });
+  const todayPanel = (
+    <Panel title="Today" count={active.length} action="Calendar" onAction={() => router.navigate('/calendar')} flush>
+      {!loaded ? <View style={{ padding: space.lg }}><SkeletonList count={3} /></View>
+        : list.length === 0 ? (
+          <EmptyState icon="sunny-outline" title="No bookings today" message="Enjoy the quiet, or book someone in."
+            actionLabel="New booking" onAction={() => openBooking()} />
+        ) : list.map((a, i) => <VisitRow key={a.id} a={a} onChanged={load} last={i === list.length - 1} />)}
+    </Panel>
+  );
 
-  function jump(key: string) {
-    const k = key as Key;
-    setCollapsed((c) => (c[k] ? { ...c, [k]: false } : c));
-    const top = sectionTop.current[k];
-    if (top == null) return;
-    scrollRef.current?.scrollTo({ y: Math.max(0, top - barHeight.current), animated: true });
-  }
+  const needsPanel = (
+    <Panel title="Needs you" count={needs} tone="cream">
+      {needs === 0 && <Small>Nothing waiting. You&apos;re all caught up.</Small>}
+      {inbox > 0 && <Need icon="mail-unread-outline" title={`${inbox} website message${inbox === 1 ? '' : 's'}`} sub="Bookings and enquiries to answer"
+        onPress={() => router.navigate('/inbox')} />}
+      {owed.visits > 0 && <Need icon="wallet-outline" title={`Clients owe ${TTD(owed.total)}`} sub={`From ${owed.visits} past visit${owed.visits === 1 ? '' : 's'}`}
+        onPress={() => router.push('/visits?view=owed')} />}
+      {followUps.map((c) => {
+        const due = new Date(c.follow_up_date + 'T12:00');
+        return (
+          <View key={c.id} style={s.need}>
+            <Avatar name={c.full_name} seed={c.id} size={36} />
+            <View style={{ flex: 1 }}>
+              <Text style={s.needTitle}>Follow up: {c.full_name}</Text>
+              <Small>{isToday(due) ? 'Due today' : isPast(due) ? `Overdue since ${format(due, 'EEE d MMM')}` : `Due ${format(due, 'EEE d MMM')}`}{c.follow_up_note ? ` · ${c.follow_up_note}` : ''}</Small>
+              <View style={s.mini}>
+                {c.phone && <MiniBtn label="WhatsApp" onPress={() => Linking.openURL(waLink(c.phone!))} />}
+                <MiniBtn label="Done" onPress={() => clearFollowUp(c.id)} />
+              </View>
+            </View>
+          </View>
+        );
+      })}
+      {birthdays.map(({ client: c, date, turning }) => (
+        <View key={c.id} style={s.need}>
+          <Avatar name={c.full_name} seed={c.id} size={36} />
+          <View style={{ flex: 1 }}>
+            <Text style={s.needTitle}>Birthday: {c.full_name}</Text>
+            <Small>{isToday(date) ? 'Today' : format(date, 'EEEE d MMM')}{turning ? ` · turning ${turning}` : ''}</Small>
+            {c.phone && <View style={s.mini}><MiniBtn label="Send wishes" onPress={() => Linking.openURL(waLink(c.phone!, birthdayMessage(c.full_name, discount)))} /></View>}
+          </View>
+        </View>
+      ))}
+    </Panel>
+  );
 
-  const toggle = (k: Key) => setCollapsed((c) => ({ ...c, [k]: !c[k] }));
-  // Props each section header shares: its title, description and fold button
-  const head = (k: Key) => ({ title: SECTIONS[k].title, subtitle: SECTIONS[k].subtitle,
-    collapsed: collapsed[k], onToggle: () => toggle(k) });
-  const currentIndex = view.current ? order.indexOf(view.current) : -1;
-  const bar = loaded && !loadError ? (
-    <StickySectionBar visible={view.bar} date={format(new Date(), 'EEEE d MMMM')}
-      current={view.current ? barSection(view.current) : null}
-      passed={currentIndex > 0 ? order.slice(0, currentIndex).map(barSection) : []}
-      onJump={jump} onHeight={(h) => { barHeight.current = h; }} />
-  ) : null;
+  const upcomingPanel = (
+    <Panel title="Coming up" action="See all" onAction={() => router.navigate('/calendar')} flush>
+      {upcoming.length === 0 ? <View style={{ padding: space.lg }}><Small>Nothing booked in the next 7 days.</Small></View>
+        : upcoming.map((a, i) => <VisitRow key={a.id} a={a} onChanged={load} showDay last={i === upcoming.length - 1} />)}
+    </Panel>
+  );
+
+  const weekLine = week && (week.expected > 0 || week.actual > 0) && (
+    <Pressable onPress={() => router.navigate('/money')} style={s.week} accessibilityRole="button">
+      <View style={{ flex: 1, gap: 6 }}>
+        <Text style={s.weekTitle}>This week: {TTDshort(week.actual)} taken of {TTDshort(week.expected)}</Text>
+        <View style={s.track}><View style={[s.fill, { width: `${Math.min(100, (week.actual / Math.max(1, week.expected)) * 100)}%` }]} /></View>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
+  );
 
   return (
-    <Screen onRefresh={refresh} style={{ paddingTop: insets.top + space.md }} scrollRef={scrollRef}
-      onScroll={(e) => track(e.nativeEvent.contentOffset.y)} overlay={bar}>
-      <View onLayout={(e) => { greetingBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
-        <GreetingHeader summary={summary} shine={view.atTop} />
-      </View>
-      <PageHint page="home" text={
-        openVisits > 0 ? `${openVisits} past visit${openVisits === 1 ? ' is' : 's are'} still Awaiting. Close them out under Attention so emails and Sales stay right.`
-        : (enquiries?.length ?? 0) > 0 ? 'New website messages are under Attention. Reply, then tap Handled.'
-        : 'Start here each day: today\'s bookings, money still Unpaid and anything that needs you.'} />
-
-      <View style={s.quick}>
-        <Button title="New booking" icon="add-circle" size="lg" style={{ flex: 1, paddingHorizontal: 10 }}
-          pressEffect="shine" onPress={() => router.push('/appointment/new')} />
-        <Button title="Add client" icon="person-add" size="lg" variant="outline" style={{ flex: 1, paddingHorizontal: 10 }}
-          pressEffect="fill" onPress={() => router.push('/client/new')} />
-      </View>
-
+    <Screen onRefresh={load} wide style={{ paddingTop: 0 }}>
+      {header}
       {loadError && <LoadError onRetry={load} />}
-      {!loaded && <SkeletonList count={3} />}
-
-      {loaded && !loadError && (
+      {catchUp}
+      {stats}
+      {wide ? (
+        <View style={s.cols}>
+          <View style={{ flex: 1.45, gap: space.lg }}>{todayPanel}{weekLine}</View>
+          <View style={{ flex: 1, gap: space.lg }}>{needsPanel}{upcomingPanel}</View>
+        </View>
+      ) : (
         <>
-          {attention > 0 && (
-          <View {...section('attention')}>
-          <SectionHeader {...head('attention')} count={attention} />
-          {!collapsed.attention && (
-          <>
-
-          {openVisits > 0 && (
-            <ListRow title={`${openVisits} past visit${openVisits === 1 ? '' : 's'} to close out`} subtitle="Still Awaiting. Set each one to Done or No-show"
-              left={<View style={s.cake}><Ionicons name="checkbox-outline" size={22} color={colors.primary} /></View>}
-              onPress={() => router.push('/visits?view=open')} />
-          )}
-          {owed.visits > 0 && (
-            <ListRow title={`Clients owe ${TTD(owed.total)}`} subtitle={`From ${owed.visits} past visit${owed.visits === 1 ? '' : 's'}`}
-              left={<View style={[s.cake, { backgroundColor: colors.collectBg }]}><Ionicons name="wallet-outline" size={22} color={colors.collect} /></View>}
-              accent={colors.collect} onPress={() => router.push('/visits?view=owed')} />
-          )}
-
-          {(allEnquiries ? enquiries ?? [] : (enquiries ?? []).slice(0, ENQUIRIES_SHOWN)).map((e) => (
-            <Card key={e.id} style={s.enquiry}>
-              <View style={s.line}>
-                <Avatar name={e.name} />
-                <View style={{ flex: 1 }}>
-                  <Text style={s.name}>{e.name}</Text>
-                  <Small>{SOURCE[e.source]} · {formatDistanceToNowStrict(new Date(e.created_at), { addSuffix: true })}</Small>
-                </View>
-                <StatusChip status="website" label={e.client_id ? 'Client' : 'New'} />
-              </View>
-              <AnswerList answers={parseAnswers(e.message)} limit={5} />
-              <View style={s.actions}>
-                {e.phone ? (
-                  <ActionPill label="WhatsApp" icon="logo-whatsapp" tone="whatsapp"
-                    onPress={() => Linking.openURL(waLink(e.phone!, `Hi ${e.name.split(' ')[0]}, thank you for reaching out to Melt Aways! `))} />
-                ) : e.email ? (
-                  <ActionPill label="Email" icon="mail" tone="plain"
-                    onPress={() => Linking.openURL(`mailto:${e.email}?subject=${encodeURIComponent('Your Melt Aways enquiry')}`)} />
-                ) : null}
-                {e.client_id
-                  ? <ActionPill label="View client" icon="person" onPress={() => router.push(`/client/${e.client_id}`)} />
-                  : <ActionPill label="Save as client" icon="person-add" onPress={() => addAsClient(e)} />}
-                <ActionPill label="Handled" icon="checkmark" tone="success" onPress={() => enquiryDone(e.id)} />
-              </View>
-            </Card>
-          ))}
-
-          {(enquiries?.length ?? 0) > ENQUIRIES_SHOWN && (
-            <Button variant="outline" icon={allEnquiries ? 'chevron-up' : 'chevron-down'}
-              title={allEnquiries ? 'Show fewer messages' : `Show ${enquiries!.length - ENQUIRIES_SHOWN} more website message${enquiries!.length - ENQUIRIES_SHOWN === 1 ? '' : 's'}`}
-              onPress={() => setAllEnquiries(!allEnquiries)} />
-          )}
-
-          {followUps.map((c) => {
-            const due = new Date(c.follow_up_date + 'T12:00');
-            const overdue = isPast(due) && !isToday(due);
-            return (
-              <Card key={c.id}>
-                <View style={s.line}>
-                  <Avatar name={c.full_name} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={s.name}>Follow up with {c.full_name}</Text>
-                    <Small>{isToday(due) ? 'Due today' : `Due ${format(due, 'EEE d MMM')}`}</Small>
-                  </View>
-                  {overdue && <StatusChip status="overdue" />}
-                </View>
-                {!!c.follow_up_note && <Body>{c.follow_up_note}</Body>}
-                <View style={s.actions}>
-                  {c.phone && <ActionPill label="WhatsApp" icon="logo-whatsapp" tone="whatsapp"
-                    onPress={() => Linking.openURL(waLink(c.phone!))} />}
-                  <ActionPill label="View client" icon="person" onPress={() => router.push(`/client/${c.id}`)} />
-                  <ActionPill label="Done" icon="checkmark" tone="success" onPress={() => clearFollowUp(c.id)} />
-                </View>
-              </Card>
-            );
-          })}
-
-          {birthdays.map(({ client: c, date, turning }) => (
-            <Card key={c.id}>
-              <View style={s.line}>
-                <View style={s.cake}><Text style={{ fontSize: 22 }}>🎂</Text></View>
-                <View style={{ flex: 1 }}>
-                  <Text style={s.name}>{c.full_name}&apos;s birthday</Text>
-                  <Small style={isToday(date) ? { color: colors.primary, fontFamily: fonts.bodyBold } : undefined}>
-                    {isToday(date) ? 'Today!' : format(date, 'EEEE d MMMM')}{turning ? ` · turning ${turning}` : ''}
-                  </Small>
-                </View>
-              </View>
-              <View style={s.actions}>
-                {c.phone && <ActionPill label="Send wishes" icon="logo-whatsapp" tone="whatsapp"
-                  onPress={() => Linking.openURL(waLink(c.phone!, birthdayMessage(c.full_name, birthdayDiscount)))} />}
-                <ActionPill label="View client" icon="person" onPress={() => router.push(`/client/${c.id}`)} />
-              </View>
-            </Card>
-          ))}
-          </>
-          )}
-          </View>
-          )}
-
-          <View {...section('today')}>
-          <SectionHeader {...head('today')} count={activeToday.length}
-            actionLabel="Open calendar" onAction={() => router.push('/calendar')} />
-          {collapsed.today ? null : todayList.length === 0 ? (
-            <Card style={{ padding: 0 }}>
-              <EmptyState icon="sunny-outline" title="No bookings today" message="Enjoy the quiet, or add a booking."
-                actionLabel="Book an appointment" onAction={() => router.push('/appointment/new')} />
-            </Card>
-          ) : todayList.map((a, i) => (
-            <FadeInView key={a.id} index={i}>
-              <QuickStatusRow a={a} onChanged={load}>
-                <ListRow title={a.client_name}
-                  subtitle={a.service_name}
-                  left={<TimeBadge date={new Date(a.starts_at)} />}
-                  status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
-                  accent={a.status === T.awaiting ? undefined : TREATMENT_COLOR[a.status]}
-                  onPress={() => router.push(`/appointment/${a.id}`)} />
-              </QuickStatusRow>
-            </FadeInView>
-          ))}
-
-          </View>
-
-          <View {...section('earnings')}>
-          <SectionHeader {...head('earnings')} />
-          {!collapsed.earnings && (
-          <Card style={s.hero}>
-            <Label>Taken today</Label>
-            <AnimatedNumber value={today?.actual ?? 0} format={TTD} style={[s.heroValue, (today?.actual ?? 0) > 0 && { color: colors.success }]} />
-            <View style={s.heroRows}>
-              <ToneRow label="Still to collect today" value={TTD(stillToCollect)} tone={stillToCollect > 0 ? 'collect' : 'neutral'} />
-              <ToneRow label="Taken this week" value={`${TTD(week?.actual ?? 0)} of ${TTD(week?.expected ?? 0)}`}
-                tone={(week?.actual ?? 0) > 0 ? 'earned' : 'neutral'} />
-            </View>
-          </Card>
-          )}
-          </View>
-
-          <View {...section('upcoming')}>
-          <SectionHeader {...head('upcoming')} actionLabel="See all" onAction={() => router.push('/calendar')} />
-          {collapsed.upcoming ? null : upcoming.length === 0
-            ? <Body style={{ color: colors.textMuted }}>Nothing booked for the next 7 days.</Body>
-            : upcoming.map((a) => (
-              <ListRow key={a.id} title={a.client_name} subtitle={`${format(new Date(a.starts_at), 'EEEE d MMM')} · ${a.service_name}`}
-                status={<VisitChips a={a} />}
-                left={<TimeBadge date={new Date(a.starts_at)} showDay />}
-                onPress={() => router.push(`/appointment/${a.id}`)} />
-            ))}
-          </View>
-
-          {hasWeekData && (
-          <View {...section('week')}>
-          <SectionHeader {...head('week')} actionLabel="Sales details" onAction={() => router.push('/sales')} />
-          {!collapsed.week && (
-          <Card>
-            <Small>{week?.bookings ?? 0} booking{week?.bookings === 1 ? '' : 's'} this week</Small>
-            <Text style={s.axis}>Amount (TT$)</Text>
-            <BarChart stackData={weekBars} barWidth={24} spacing={16} height={150} noOfSections={3}
-              yAxisThickness={0} xAxisThickness={0} rulesColor={colors.border} formatYLabel={shortAmount}
-              yAxisTextStyle={{ color: colors.textMuted, fontSize: 12, fontFamily: fonts.body }}
-              xAxisLabelTextStyle={{ color: colors.textMuted, fontSize: 13, fontFamily: fonts.bodyBold }} />
-            <Text style={[s.axis, { textAlign: 'center' }]}>Day</Text>
-            <View style={s.legend}>
-              <View style={s.legendItem}><View style={[s.dot, { backgroundColor: colors.chartReceived }]} /><Small>Collected</Small></View>
-              <View style={s.legendItem}><View style={[s.dot, { backgroundColor: colors.chartDue }]} /><Small>Still to collect</Small></View>
-            </View>
-          </Card>
-          )}
-          </View>
-          )}
+          {todayPanel}
+          {needsPanel}
+          {upcomingPanel}
+          {weekLine}
         </>
       )}
     </Screen>
   );
 }
 
+function Stat({ label, value, color }: { label: string; value: string; color?: string }) {
+  return (
+    <View style={s.stat}>
+      <Frost />
+      <Text style={s.statLabel}>{label}</Text>
+      <Text style={[s.statValue, color ? { color } : null]} numberOfLines={1}>
+        {value.startsWith('TT$') ? <><Text style={[s.statCur, color ? { color } : null]}>TT$</Text>{value.slice(3)}</> : value}
+      </Text>
+    </View>
+  );
+}
+
+function Need({ icon, title, sub, onPress }: { icon: keyof typeof Ionicons.glyphMap; title: string; sub: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={s.need} accessibilityRole="button" accessibilityLabel={title}>
+      <View style={s.needIcon}><Ionicons name={icon} size={18} color={colors.textSoft} /></View>
+      <View style={{ flex: 1 }}>
+        <Text style={s.needTitle}>{title}</Text>
+        <Small>{sub}</Small>
+      </View>
+      <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+    </Pressable>
+  );
+}
+
+function MiniBtn({ label, onPress }: { label: string; onPress: () => void }) {
+  return (
+    <Pressable onPress={onPress} style={s.miniBtn} accessibilityRole="button" hitSlop={4}>
+      <Text style={s.miniText}>{label}</Text>
+    </Pressable>
+  );
+}
+
 const s = StyleSheet.create({
-  quick: { flexDirection: 'row', gap: space.md, marginTop: space.sm },
-  hero: { padding: space.xl, gap: space.xs },
-  heroValue: { fontSize: 40, lineHeight: 48, marginBottom: space.sm },
-  heroRows: { gap: space.sm },
-  section: { gap: space.md, marginTop: space.sm },
-  axis: { fontFamily: fonts.bodyBold, fontSize: 12, color: colors.textMuted },
-  line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  name: { fontFamily: fonts.detailSemi, fontSize: 17 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
-  enquiry: { borderLeftWidth: 5, borderLeftColor: colors.rose },
-  cake: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' },
-  legend: { flexDirection: 'row', justifyContent: 'center', gap: space.xl },
-  legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 12, height: 12, borderRadius: 3 },
+  header: { flexDirection: 'row', alignItems: 'flex-end', gap: space.md, paddingBottom: space.xs },
+  date: { fontSize: 14, color: colors.textMuted, fontFamily: fonts.bodyMedium, marginBottom: 2 },
+  hello: { fontFamily: fonts.heading, fontSize: 28, lineHeight: 34, color: colors.heading },
+  profile: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.cream, borderWidth: 1, borderColor: colors.gold,
+    alignItems: 'center', justifyContent: 'center' },
+  profileBadge: { position: 'absolute', top: -4, right: -4, minWidth: 20, height: 20, borderRadius: 10, backgroundColor: colors.primary,
+    alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5, borderWidth: 2, borderColor: colors.surface },
+  profileBadgeText: { color: colors.textOnPrimary, fontFamily: fonts.bodyBold, fontSize: 11 },
+  stats: { flexDirection: 'row', gap: space.sm },
+  stat: { flex: 1, overflow: 'hidden', borderWidth: 1, borderColor: FROST.border, backgroundColor: FROST.mid, borderRadius: radius.lg, paddingVertical: space.md, paddingHorizontal: space.md, gap: 4 },
+  statLabel: { fontSize: 13, color: colors.textSoft, fontFamily: fonts.bodyMedium },
+  statValue: { fontFamily: fonts.bodyBold, fontSize: 22, color: colors.text },
+  statCur: { fontFamily: fonts.bodyBold, fontSize: 13, color: colors.textMuted },
+  catch: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.md, borderRadius: radius.lg,
+    backgroundColor: colors.warningBg },
+  catchIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  catchTitle: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.text },
+  catchBtn: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.warning },
+  cols: { flexDirection: 'row', gap: space.lg, alignItems: 'flex-start' },
+  need: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  needIcon: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.surface, alignItems: 'center', justifyContent: 'center' },
+  needTitle: { fontFamily: fonts.bodyBold, fontSize: 15 },
+  mini: { flexDirection: 'row', gap: space.sm, marginTop: 6 },
+  miniBtn: { borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5, backgroundColor: colors.surface },
+  miniText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 13 },
+  week: { flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.lg, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+  weekTitle: { fontFamily: fonts.bodyBold, fontSize: 15 },
+  track: { height: 6, borderRadius: 3, backgroundColor: colors.cream, overflow: 'hidden' },
+  fill: { height: 6, borderRadius: 3, backgroundColor: colors.primary },
 });

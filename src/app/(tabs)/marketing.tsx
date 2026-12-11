@@ -2,23 +2,23 @@ import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Switch, View } from 'react-native';
-import { AFTERCARE } from '../../supabase/functions/client-messages/aftercare';
+import { AFTERCARE } from '../../../supabase/functions/client-messages/aftercare';
 import {
   DEFAULT_SETTINGS, DEFAULT_WORDING, PLACEHOLDERS, fillIn, unknownPlaceholders, wordingFor,
   type EmailKind, type EmailSettings, type Wording,
-} from '../../supabase/functions/client-messages/wording';
-import { Text } from '../components/AppText';
-import Button from '../components/Button';
-import Card from '../components/Card';
-import Field from '../components/Field';
-import LoadError from '../components/LoadError';
-import Screen from '../components/Screen';
-import { SkeletonList } from '../components/Skeleton';
-import { useToast } from '../components/Toast';
-import { Heading, Small } from '../components/Typography';
-import { supabase } from '../lib/supabase';
-import { colors, fonts, radius, space } from '../lib/theme';
-import PageHint from '../components/PageHint';
+} from '../../../supabase/functions/client-messages/wording';
+import { Text } from '../../components/AppText';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import Field from '../../components/Field';
+import LoadError from '../../components/LoadError';
+import Screen from '../../components/Screen';
+import { SkeletonList } from '../../components/Skeleton';
+import { useToast } from '../../components/Toast';
+import { Heading, Small } from '../../components/Typography';
+import { supabase } from '../../lib/supabase';
+import { colors, fonts, radius, space } from '../../lib/theme';
+import PageHint from '../../components/PageHint';
 
 type EmailInfo = { kind: EmailKind; label: string; when: string };
 
@@ -199,7 +199,7 @@ export default function EmailMarketing() {
         <Pressable style={s.expand} onPress={() => setOpen(isOpen ? null : kind)} accessibilityRole="button"
           accessibilityState={{ expanded: isOpen }}>
           <Text style={s.expandText}>{isOpen ? 'Close' : 'Change the words'}</Text>
-          <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+          <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSoft} />
         </Pressable>
         {isOpen && (
           <View style={{ gap: space.md }}>
@@ -285,7 +285,7 @@ export default function EmailMarketing() {
               accessibilityState={{ expanded: isOpen }}>
               <Text style={[s.label, { flex: 1 }]}>{title}</Text>
               <Small>{filled ? 'Added' : 'Empty'}</Small>
-              <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.primary} />
+              <Ionicons name={isOpen ? 'chevron-up' : 'chevron-down'} size={18} color={colors.textSoft} />
             </Pressable>
             {isOpen && (
               <Field label={`${title} aftercare points`} multiline value={form.aftercare[title]}
@@ -305,7 +305,7 @@ const s = StyleSheet.create({
   dimmed: { opacity: 0.7 },
   section: { fontFamily: fonts.bodyBold, fontSize: 14, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: space.md },
   expand: { flexDirection: 'row', alignItems: 'center', gap: space.xs, minHeight: 44 },
-  expandText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.primary },
+  expandText: { fontFamily: fonts.bodyBold, fontSize: 15, color: colors.textMuted },
   careHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm, minHeight: 44 },
   help: { gap: 2, backgroundColor: colors.cream, borderRadius: radius.md, padding: space.md },
   preview: { gap: space.sm, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, padding: space.md },

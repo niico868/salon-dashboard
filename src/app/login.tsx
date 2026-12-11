@@ -43,6 +43,6 @@ const s = StyleSheet.create({
   wrap: { flex: 1, justifyContent: 'center', backgroundColor: C.bg },
   inner: { padding: 24, gap: 16, width: '100%', maxWidth: 420, alignSelf: 'center' },
   logo: { width: 240, height: 142, alignSelf: 'center', marginBottom: 4 },
-  title: { fontFamily: F.title, fontSize: 24, textAlign: 'center', marginBottom: 8, color: C.primary },
+  title: { fontFamily: F.title, fontSize: 24, textAlign: 'center', marginBottom: 8, color: C.heading },
   btn: { marginTop: 8 },
 });

@@ -2,13 +2,15 @@ import type { Session } from '@supabase/supabase-js';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, AppState, Platform, View } from 'react-native';
+import { ActivityIndicator, AppState, Platform, useWindowDimensions, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { setupNotifications, syncReminders } from '../lib/notifications';
 import { supabase } from '../lib/supabase';
+import { Sidebar } from '../components/Navigation';
 import { ToastProvider } from '../components/Toast';
+import { SheetsProvider } from '../lib/sheets';
 import { useBrandFonts } from '../lib/fonts';
-import { C, F } from '../lib/theme';
+import { C, F, WIDE } from '../lib/theme';
 import '../lib/web-alert';
 
 
@@ -16,6 +18,7 @@ export default function RootLayout() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const fontsReady = useBrandFonts();
+  const wide = useWindowDimensions().width >= WIDE;
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => { setSession(data.session); setReady(true); });
@@ -50,31 +53,35 @@ export default function RootLayout() {
     <View style={{ flex: 1, justifyContent: 'center', backgroundColor: C.bg }}><ActivityIndicator color={C.primary} /></View>
   );
 
-  return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
-    <ToastProvider>
+  const stack = (
     <Stack screenOptions={{
       headerStyle: { backgroundColor: C.bg },
       headerTintColor: C.primary,
-      headerTitleStyle: { fontFamily: F.title, color: C.ink, fontSize: 20 },
+      headerTitleStyle: { fontFamily: F.title, color: C.heading, fontSize: 20 },
       headerShadowVisible: false,
       contentStyle: { backgroundColor: C.bg },
     }}>
       <Stack.Protected guard={!!session}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-        <Stack.Screen name="services" options={{ title: 'Service menu' }} />
-        <Stack.Screen name="email-marketing" options={{ title: 'Email marketing' }} />
         <Stack.Screen name="client/[id]" options={{ title: 'Client' }} />
         <Stack.Screen name="client/new" options={{ title: 'Client details' }} />
         <Stack.Screen name="appointment/[id]" options={{ title: 'Booking' }} />
-        <Stack.Screen name="appointment/new" options={{ title: 'New booking' }} />
-        <Stack.Screen name="payment/new" options={{ title: 'Take payment', animation: 'slide_from_bottom' }} />
         <Stack.Screen name="visits" options={{ title: 'Visits' }} />
       </Stack.Protected>
       <Stack.Protected guard={!session}>
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
     </Stack>
+  );
+
+  return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
+    <ToastProvider>
+      {session ? (
+        <SheetsProvider>
+          {wide ? <View style={{ flex: 1, flexDirection: 'row' }}><Sidebar /><View style={{ flex: 1 }}>{stack}</View></View> : stack}
+        </SheetsProvider>
+      ) : stack}
     </ToastProvider>
     </GestureHandlerRootView>
   );

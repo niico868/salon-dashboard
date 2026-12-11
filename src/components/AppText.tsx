@@ -20,5 +20,7 @@ export const Text = forwardRef<RNText, TextProps>(function Text({ style, ...p },
 });
 
 export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput({ style, ...p }, ref) {
-  return <RNTextInput ref={ref} placeholderTextColor={C.muted} {...p} style={brand(style)} />;
+  const b = brand(style);
+  // 16px or bigger stops phones zooming in when a box is tapped; minWidth 0 stops a box pushing past its card.
+  return <RNTextInput ref={ref} placeholderTextColor={C.muted} {...p} style={{ minWidth: 0, ...b, fontSize: Math.max(16, Number(b.fontSize ?? 16)) }} />;
 });

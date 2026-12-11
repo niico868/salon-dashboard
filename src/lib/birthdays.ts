@@ -1,6 +1,6 @@
 import { addDays, isLeapYear, startOfDay } from 'date-fns';
 
-const BIRTHDAY_DISCOUNT = 10;   // percent off, until a different one is set under More -> Email marketing
+const BIRTHDAY_DISCOUNT = 10;   // percent off, until a different one is set under Settings -> Marketing
 
 export type Birthday<T> = { client: T; date: Date; turning: number | null };
 

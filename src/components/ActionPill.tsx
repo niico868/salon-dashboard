@@ -11,7 +11,7 @@ const TONES: Record<Tone, { bg: string; fg: string; border?: string }> = {
   primary: { bg: colors.primary, fg: colors.textOnPrimary },
   whatsapp: { bg: colors.whatsappBg, fg: colors.whatsappText },
   success: { bg: colors.successBg, fg: colors.success },
-  plain: { bg: colors.surface, fg: colors.primary, border: colors.border },
+  plain: { bg: colors.surface, fg: colors.textSoft, border: colors.border },
 };
 
 export default function ActionPill({ label, icon, onPress, tone = 'plain' }:

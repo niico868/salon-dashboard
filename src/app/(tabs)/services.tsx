@@ -2,23 +2,24 @@ import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useState } from 'react';
 import { Alert, Modal, Pressable, StyleSheet, Switch, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { Text } from '../components/AppText';
-import Button from '../components/Button';
-import Card from '../components/Card';
-import EmptyState from '../components/EmptyState';
-import Field from '../components/Field';
-import LoadError from '../components/LoadError';
-import PasscodePrompt from '../components/PasscodePrompt';
-import Screen from '../components/Screen';
-import { SkeletonList } from '../components/Skeleton';
-import StatusChip from '../components/StatusChip';
-import { useToast } from '../components/Toast';
-import { Heading, Small } from '../components/Typography';
-import { supabase } from '../lib/supabase';
-import { TTD } from '../lib/money';
-import { colors, fonts, radius, space } from '../lib/theme';
-import type { Service } from '../lib/types';
-import PageHint from '../components/PageHint';
+import { Text } from '../../components/AppText';
+import Button from '../../components/Button';
+import Card from '../../components/Card';
+import EmptyState from '../../components/EmptyState';
+import Field from '../../components/Field';
+import LoadError from '../../components/LoadError';
+import PasscodePrompt from '../../components/PasscodePrompt';
+import Screen from '../../components/Screen';
+import { SkeletonList } from '../../components/Skeleton';
+import StatusChip from '../../components/StatusChip';
+import { useToast } from '../../components/Toast';
+import { Heading, Small } from '../../components/Typography';
+import { supabase } from '../../lib/supabase';
+import { TTD } from '../../lib/money';
+import { colors, fonts, radius, space } from '../../lib/theme';
+import type { Service } from '../../lib/types';
+import PageHint from '../../components/PageHint';
+import { FROST } from '../../components/Frost';
 
 type Draft = { id?: string; name: string; category: string; price: string; duration_min: string; active: boolean };
 const EMPTY: Draft = { name: '', category: 'Hair', price: '', duration_min: '60', active: true };
@@ -97,7 +98,7 @@ export default function Services() {
                 {!s.active && <StatusChip status="hidden" label="Not bookable" />}
               </View>
               <Text style={st.price}>{TTD(Number(s.price))}</Text>
-              {unlocked && <Ionicons name="create-outline" size={20} color={colors.primary} />}
+              {unlocked && <Ionicons name="create-outline" size={20} color={colors.textSoft} />}
             </Pressable>
           ))}
         </View>
@@ -144,12 +145,12 @@ export default function Services() {
 
 const st = StyleSheet.create({
   lockLine: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  lockText: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.primaryDeep, flex: 1 },
+  lockText: { fontFamily: fonts.bodyMedium, fontSize: 16, color: colors.text, flex: 1 },
   cat: { fontSize: 14, fontFamily: fonts.bodyBold, color: colors.textMuted, textTransform: 'uppercase', letterSpacing: 0.8, marginTop: space.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, padding: space.lg,
-    borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border },
+    borderRadius: radius.lg, borderWidth: 1, borderColor: FROST.border },
   name: { fontSize: 17, fontFamily: fonts.bodyBold },
-  price: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.primary },
+  price: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.textSoft },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: space.md, backgroundColor: colors.surface,
     padding: space.lg, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border },
 });

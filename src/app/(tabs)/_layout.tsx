@@ -1,35 +1,37 @@
-import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import type { ColorValue } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { router, Tabs } from 'expo-router';
+import { Pressable, useWindowDimensions } from 'react-native';
+import { BottomBar } from '../../components/Navigation';
+import { colors, fonts, WIDE } from '../../lib/theme';
 
-import { colors, fonts } from '../../lib/theme';
-
-type Icon = keyof typeof Ionicons.glyphMap;
-const icon = (on: Icon, off: Icon) => function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
-  return <Ionicons name={focused ? on : off} color={color} size={26} />;
-};
-
+// The main pages. On a phone: Today · Calendar · ＋ · Clients · Money along the bottom, and Inbox,
+// Services, Marketing and Settings open from the profile button on Today. On a laptop the left
+// sidebar (in the app's root layout) lists every page, so the bottom bar is hidden.
 export default function TabLayout() {
-  const insets = useSafeAreaInsets();
+  const wide = useWindowDimensions().width >= WIDE;
+  const back = (to: string) => function Back() { return (
+    <Pressable onPress={() => router.navigate(to as never)} hitSlop={12} style={{ paddingHorizontal: 16 }}
+      accessibilityRole="button" accessibilityLabel="Back">
+      <Ionicons name="chevron-back" size={26} color={colors.textSoft} />
+    </Pressable>
+  ); };
+  const sub = (title: string, to: string) => ({ title, headerLeft: wide ? undefined : back(to) });
   return (
-    <Tabs screenOptions={{
-      tabBarActiveTintColor: colors.primary,
-      tabBarInactiveTintColor: colors.textMuted,
-      tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border, height: 66 + insets.bottom,
-        paddingTop: 8, paddingBottom: Math.max(insets.bottom, 8) },
-      tabBarLabelStyle: { fontFamily: fonts.bodyBold, fontSize: 13 },
-      headerTitleAlign: 'center',
-      headerStyle: { backgroundColor: colors.background },
-      headerTitleStyle: { fontFamily: fonts.heading, color: colors.text, fontSize: 22 },
+    <Tabs tabBar={() => (wide ? null : <BottomBar />)} screenOptions={{
+      headerTitleAlign: wide ? 'left' : 'center',
+      headerStyle: { backgroundColor: colors.background, borderBottomWidth: 1, borderBottomColor: colors.border },
+      headerTitleStyle: { fontFamily: fonts.heading, color: colors.heading, fontSize: wide ? 26 : 20 },
       headerShadowVisible: false,
       sceneStyle: { backgroundColor: colors.background },
     }}>
-      <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false, tabBarIcon: icon('home', 'home-outline') }} />
-      <Tabs.Screen name="calendar" options={{ title: 'Calendar', tabBarIcon: icon('calendar', 'calendar-outline') }} />
-      <Tabs.Screen name="clients" options={{ title: 'Clients', tabBarIcon: icon('people', 'people-outline') }} />
-      <Tabs.Screen name="sales" options={{ title: 'Sales', tabBarIcon: icon('cash', 'cash-outline') }} />
-      <Tabs.Screen name="more" options={{ title: 'More', tabBarIcon: icon('ellipsis-horizontal-circle', 'ellipsis-horizontal-circle-outline') }} />
+      <Tabs.Screen name="index" options={{ title: 'Today', headerShown: false }} />
+      <Tabs.Screen name="calendar" options={{ title: 'Calendar' }} />
+      <Tabs.Screen name="clients" options={{ title: 'Clients' }} />
+      <Tabs.Screen name="money" options={{ title: 'Money' }} />
+      <Tabs.Screen name="inbox" options={sub('Inbox', '/')} />
+      <Tabs.Screen name="services" options={sub('Services', '/settings')} />
+      <Tabs.Screen name="marketing" options={sub('Marketing', '/settings')} />
+      <Tabs.Screen name="settings" options={sub('Settings', '/')} />
     </Tabs>
   );
 }

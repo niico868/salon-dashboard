@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { format } from 'date-fns';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Pressable, StyleSheet, View } from 'react-native';
 import ActionPill from '../../components/ActionPill';
@@ -24,6 +24,7 @@ import { haptic } from '../../lib/motion';
 import { TTD } from '../../lib/money';
 import { waLink } from '../../lib/phone';
 import { BILLABLE_TREATMENT, T } from '../../lib/statuses';
+import { useLoad, useSheets } from '../../lib/sheets';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
 import type { AppointmentBalance, Client, ClientMessage, Enquiry, MessageKind } from '../../lib/types';
@@ -69,7 +70,8 @@ export default function ClientProfile() {
       .order('created_at', { ascending: false }).limit(3);
     setForms(er.error ? [] : (er.data as Enquiry[]));
   }, [id]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoad(load);
+  const { openBooking } = useSheets();
 
   if (loadError) return <Screen><LoadError onRetry={load} /></Screen>;
   if (!c) return <Screen><SkeletonList count={3} /></Screen>;
@@ -97,7 +99,7 @@ export default function ClientProfile() {
         ? `${c.full_name.split(' ')[0]} owes ${TTD(owed)}. Open the Unpaid visit below to take payment.`
         : 'Everything about this client in one place. Tap a visit to change its status or take payment.'} />
       <Card style={{ alignItems: 'center', gap: space.sm }}>
-        <Avatar name={c.full_name} size={72} />
+        <Avatar name={c.full_name} seed={c.id} size={72} />
         <Text style={s.name}>{c.full_name}</Text>
         {c.phone ? <Body style={{ color: colors.textSoft }}>{c.phone}</Body> : null}
         {c.email ? <Small>{c.email}</Small> : null}
@@ -109,18 +111,18 @@ export default function ClientProfile() {
       </Card>
 
       <Button title={`Book ${c.full_name.split(' ')[0]} in`} icon="add-circle" size="lg"
-        onPress={() => router.push(`/appointment/new?clientId=${id}`)} />
+        onPress={() => openBooking({ clientId: id })} />
 
       <View style={s.stats}>
         <Stat label="Visits" value={String(done.length)} />
         <Stat label="Spent" value={TTD(spent)} />
-        <Stat label="Owes" value={TTD(owed)} color={owed > 0 ? colors.primary : undefined} />
+        <Stat label="Owes" value={TTD(owed)}  />
       </View>
 
       {c.follow_up_date && (
         <Card tone="soft">
           <View style={s.noteHead}>
-            <Ionicons name="alarm-outline" size={20} color={colors.primary} />
+            <Ionicons name="alarm-outline" size={20} color={colors.textSoft} />
             <Text style={s.noteTitle}>Follow up on {format(new Date(c.follow_up_date + 'T12:00'), 'EEEE d MMMM')}</Text>
           </View>
           {c.follow_up_note ? <Body>{c.follow_up_note}</Body> : null}
@@ -150,7 +152,7 @@ export default function ClientProfile() {
       {upcoming.length > 0 && <SectionHeader title="Coming up" count={upcoming.length} />}
       {upcoming.map((v) => (
         <ListRow key={v.id} title={v.service_name} subtitle={format(new Date(v.starts_at), 'EEEE d MMM, h:mm a')}
-          status={<VisitChips a={v} />} accent={colors.primary}
+          status={<VisitChips a={v} />} accent={colors.gold}
           onPress={() => router.push(`/appointment/${v.id}`)} />
       ))}
 
@@ -170,7 +172,7 @@ export default function ClientProfile() {
           {v.status !== T.cancelled && Number(v.price) > 0 && (
             <Pressable onPress={() => shareAppointmentInvoice(v.id)} hitSlop={8} style={s.pdf}
               accessibilityRole="button" accessibilityLabel={`Invoice for ${v.service_name}, ${format(new Date(v.starts_at), 'd MMMM yyyy')}`}>
-              <Ionicons name="document-text-outline" size={20} color={colors.primary} />
+              <Ionicons name="document-text-outline" size={20} color={colors.textSoft} />
               <Text style={s.pdfText}>Invoice</Text>
             </Pressable>
           )}
@@ -207,13 +209,13 @@ const s = StyleSheet.create({
   stat: { flex: 1, backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.md, gap: 2, borderWidth: 1, borderColor: colors.border },
   statValue: { fontFamily: fonts.bodyBold, fontSize: 17 },
   noteHead: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
-  noteTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.primaryDeep, flex: 1 },
+  noteTitle: { fontFamily: fonts.bodyBold, fontSize: 17, color: colors.text, flex: 1 },
   noteBlock: { gap: 2 },
   visit: { flexDirection: 'row', alignItems: 'center', gap: space.md, backgroundColor: colors.surface, borderRadius: radius.lg,
     padding: space.lg, borderWidth: 1, borderColor: colors.border },
   visitTitle: { fontFamily: fonts.bodyBold, fontSize: 17 },
-  pdf: { alignItems: 'center', gap: 2, padding: 8, borderRadius: radius.md, backgroundColor: colors.blush, minWidth: 64 },
-  pdfText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 13 },
+  pdf: { alignItems: 'center', gap: 2, padding: 8, borderRadius: radius.md, backgroundColor: colors.cream, minWidth: 64 },
+  pdfText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 13 },
 });
 
 // Notes saved from a website form show as a label / answer list; anything else as written

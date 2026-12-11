@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { addMinutes, differenceInMinutes, format, isPast } from 'date-fns';
-import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Linking, Share, StyleSheet, View } from 'react-native';
 import ActionPill from '../../components/ActionPill';
@@ -29,6 +29,7 @@ import { TTD } from '../../lib/money';
 import { cancelAppointmentReminder, scheduleAppointmentReminder } from '../../lib/notifications';
 import { waLink } from '../../lib/phone';
 import { P, T, toPaymentStatus, TREATMENT, type PaymentStatus } from '../../lib/statuses';
+import { useLoad, useSheets } from '../../lib/sheets';
 import { supabase } from '../../lib/supabase';
 import { useVisitStatus } from '../../lib/useVisitStatus';
 import { colors, fonts, space } from '../../lib/theme';
@@ -49,6 +50,7 @@ export default function AppointmentDetail() {
   const [savingTime, setSavingTime] = useState(false);
   const [editing, setEditing] = useState(false);
   const [phone, setPhone] = useState<string | null>(null);
+  const [email, setEmail] = useState<string | null>(null);
   const [form, setForm] = useState<Enquiry | null>(null); // the client's latest website form, if recent
 
   const load = useCallback(async () => {
@@ -60,8 +62,9 @@ export default function AppointmentDetail() {
     setLoadError(false);
     setA(ar.data as AppointmentBalance);
     setPays((pr.data as Payment[]) ?? []);
-    const { data: client } = await supabase.from('clients').select('phone').eq('id', ar.data.client_id).maybeSingle();
+    const { data: client } = await supabase.from('clients').select('phone, email').eq('id', ar.data.client_id).maybeSingle();
     setPhone(client?.phone ?? null);
+    setEmail(client?.email ?? null);
     // Their answers from a website form (VIP consultation, treatment finder...) in the 90 days before this visit
     const before = new Date(ar.data.starts_at);
     const { data: forms } = await supabase.from('enquiries').select('*').eq('client_id', ar.data.client_id)
@@ -69,7 +72,8 @@ export default function AppointmentDetail() {
       .order('created_at', { ascending: false }).limit(1);
     setForm((forms?.[0] as Enquiry) ?? null);
   }, [id]);
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoad(load);
+  const { openCheckout } = useSheets();
   const { pick } = useVisitStatus(load);
 
   if (loadError) return <Screen><LoadError onRetry={load} /></Screen>;
@@ -82,7 +86,14 @@ export default function AppointmentDetail() {
     if (error) return Alert.alert('Reschedule failed', error.message);
     await cancelAppointmentReminder(id);
     await scheduleAppointmentReminder(id, a!.client_name, a!.service_name, newStart);
-    toast.show('Rescheduled');
+    // Same rules as a cancellation: the email waits 10 minutes (so a slip can be undone), and a booking
+    // changed within 10 minutes of being made counts as fixing a typo, so it sends nothing.
+    const first = a!.client_name.split(' ')[0];
+    const fresh = !!a!.created_at && Date.now() - new Date(a!.created_at).getTime() < 10 * 60_000;
+    toast.show(!email ? `Moved. ${first} has no email saved, so message them on WhatsApp`
+      : fresh ? 'Moved. Just booked, so no "moved" email is needed'
+      : a!.status !== 'booked' ? 'Moved'
+      : `Moved. ${first} gets a "new time" email in about 10 minutes`);
     load();
   }
   async function saveNewTime() {
@@ -104,12 +115,12 @@ export default function AppointmentDetail() {
     toast.show(status === P.paid ? 'Payment marked as Paid' : status === P.unpaid ? 'Payment marked as Unpaid' : 'Payment cancelled');
     load();
   }
-  // Taking paid money out of the books changes Sales, so it asks first
+  // Taking paid money out of the books changes Money, so it asks first
   function pickPaymentStatus(p: Payment, status: PaymentStatus) {
     if (toPaymentStatus(p.status) !== P.paid) return savePaymentStatus(p, status);
     haptic.warning();
     Alert.alert(status === P.cancelled ? 'Cancel this payment?' : 'Mark as unpaid?',
-      `${TTD(Number(p.amount))} will come off Sales.`, [
+      `${TTD(Number(p.amount))} will come off Money.`, [
         { text: 'Keep as Paid', style: 'cancel' },
         { text: 'Yes, change it', style: 'destructive', onPress: () => savePaymentStatus(p, status) },
       ]);
@@ -127,7 +138,7 @@ export default function AppointmentDetail() {
   // The tip changes with where this visit is up to
   const hint = late ? 'This visit has passed. Set it to Done (sends aftercare) or No-show below.'
     : open && balance > 0 && !noPrice ? 'When they pay, tap Take payment. After the visit, set the status to Done.'
-    : noPrice ? 'Add a price first, so the money owed and Sales are right.'
+    : noPrice ? 'Add a price first, so the money owed and Money page are right.'
     : a.status === T.done && balance > 0 ? `Done, but ${TTD(balance)} is still Unpaid. Tap Take payment when it comes in.`
     : 'The status at the bottom decides which emails the client gets.';
 
@@ -138,7 +149,7 @@ export default function AppointmentDetail() {
       {editing && <BookingEditor booking={a} onClose={() => setEditing(false)} onSaved={load} />}
       <Card>
         <View style={s.head}>
-          <Avatar name={a.client_name} size={52} />
+          <Avatar name={a.client_name} seed={a.client_id} size={52} />
           <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.name}>{a.client_name}</Text>
             <View style={s.chipLine}>
@@ -149,11 +160,11 @@ export default function AppointmentDetail() {
           </View>
         </View>
         <View style={s.when}>
-          <Ionicons name="calendar-outline" size={20} color={colors.primary} />
+          <Ionicons name="calendar-outline" size={20} color={colors.textSoft} />
           <Body style={{ flex: 1 }}>{format(start, 'EEEE d MMMM yyyy')}</Body>
         </View>
         <View style={s.when}>
-          <Ionicons name="time-outline" size={20} color={colors.primary} />
+          <Ionicons name="time-outline" size={20} color={colors.textSoft} />
           <Body style={{ flex: 1 }}>{format(start, 'h:mm a')} to {format(end, 'h:mm a')}</Body>
         </View>
         {!!a.notes && <BookingNotes notes={a.notes} />}
@@ -189,7 +200,7 @@ export default function AppointmentDetail() {
         <View style={s.moneyRow}><Body>Paid so far</Body><Body style={[s.bold, { color: colors.success }]}>{TTD(Number(a.paid))}</Body></View>
         <View style={[s.moneyRow, s.balanceRow]}>
           <Text style={s.balanceLabel}>Still owes</Text>
-          <Text style={[s.balance, { color: noPrice ? colors.warning : balance > 0 ? colors.primary : colors.success }]}>
+          <Text style={[s.balance, { color: noPrice ? colors.warning : balance > 0 ? colors.text : colors.success }]}>
             {noPrice ? 'Price needed' : balance > 0 ? TTD(balance) : 'Nothing'}
           </Text>
         </View>
@@ -202,7 +213,7 @@ export default function AppointmentDetail() {
                   {TTD(Number(p.amount))} · {METHOD[p.method] ?? p.method}
                 </Body>
                 <Small>{p.paid_at ? `Paid ${format(new Date(p.paid_at), 'd MMM yyyy')}`
-                  : toPaymentStatus(p.status) === P.unpaid ? 'Waiting for the client to pay' : 'Not counted in Sales'}</Small>
+                  : toPaymentStatus(p.status) === P.unpaid ? 'Waiting for the client to pay' : 'Not counted in Money'}</Small>
               </View>
               {toPaymentStatus(p.status) === P.unpaid && p.payment_url && <ActionPill label="Resend link" icon="share-outline"
                 onPress={() => Share.share({ message: `Your payment link: ${p.payment_url}` })} />}
@@ -212,7 +223,7 @@ export default function AppointmentDetail() {
         ))}
         {balance > 0 && a.status !== T.cancelled && (
           <Button title={`Take payment (${TTD(balance)})`} icon="cash-outline" size="lg"
-            onPress={() => router.push(`/payment/new?appointmentId=${id}`)} style={{ marginTop: space.sm }} />
+            onPress={() => openCheckout(id)} style={{ marginTop: space.sm }} />
         )}
         {noPrice && <Button title="Add price" icon="create-outline" size="lg" onPress={() => setEditing(true)} style={{ marginTop: space.sm }} />}
         {a.status !== T.cancelled && !noPrice && (
@@ -254,7 +265,7 @@ function BookingNotes({ notes }: { notes: string }) {
   return (
     <View style={{ gap: space.xs }}>
       <View style={s.when}>
-        <Ionicons name={web ? 'globe-outline' : 'document-text-outline'} size={20} color={colors.primary} />
+        <Ionicons name={web ? 'globe-outline' : 'document-text-outline'} size={20} color={colors.textSoft} />
         <Body style={{ flex: 1 }}>{web ? 'Booked on the website' : 'Notes'}</Body>
       </View>
       {answers.length > 0 && <AnswerList answers={answers} />}

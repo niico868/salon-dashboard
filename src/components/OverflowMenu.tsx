@@ -13,7 +13,7 @@ export default function OverflowMenu({ items }: { items: MenuItem[] }) {
     <>
       <Pressable onPress={() => setOpen(true)} hitSlop={10} style={s.button}
         accessibilityRole="button" accessibilityLabel="More options">
-        <Ionicons name="ellipsis-vertical" size={24} color={colors.primary} />
+        <Ionicons name="ellipsis-vertical" size={24} color={colors.textSoft} />
       </Pressable>
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={s.backdrop} onPress={() => setOpen(false)} accessibilityLabel="Close menu">
@@ -21,7 +21,7 @@ export default function OverflowMenu({ items }: { items: MenuItem[] }) {
             {items.map((item) => (
               <Pressable key={item.label} style={s.item} accessibilityRole="menuitem"
                 onPress={() => { setOpen(false); item.onPress(); }}>
-                <Ionicons name={item.icon} size={22} color={colors.primary} />
+                <Ionicons name={item.icon} size={22} color={colors.textSoft} />
                 <Text style={s.label}>{item.label}</Text>
               </Pressable>
             ))}

@@ -1,27 +1,24 @@
 import { Ionicons } from '@expo/vector-icons';
-import { addDays, eachDayOfInterval, endOfMonth, format, isPast, isSameMonth, isToday, startOfMonth } from 'date-fns';
-import { router, useFocusEffect } from 'expo-router';
+import { addDays, eachDayOfInterval, endOfMonth, format, isSameMonth, isToday, startOfMonth } from 'date-fns';
+import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 import { Text } from '../../components/AppText';
 import DayView from '../../components/DayView';
 import EmptyState from '../../components/EmptyState';
 import PageHint from '../../components/PageHint';
-import { TREATMENT_COLOR, VisitChips } from '../../components/StatusChip';
-import ListRow from '../../components/ListRow';
+import { TREATMENT_COLOR } from '../../components/StatusChip';
 import LoadError from '../../components/LoadError';
-import PressableScale from '../../components/PressableScale';
 import Segmented from '../../components/Segmented';
-import TimeBadge from '../../components/TimeBadge';
 import { Heading } from '../../components/Typography';
 import { haptic } from '../../lib/motion';
-import { TTD } from '../../lib/money';
-import { T, TREATMENT } from '../../lib/statuses';
+import { TREATMENT } from '../../lib/statuses';
 import { supabase } from '../../lib/supabase';
-import { colors, fonts, hours, radius, shadow, space } from '../../lib/theme';
+import { colors, fonts, hours, radius, space, WIDE } from '../../lib/theme';
+import { useLoad, useSheets } from '../../lib/sheets';
+import VisitRow from '../../components/VisitRow';
 import type { AppointmentBalance } from '../../lib/types';
-import QuickStatusRow from '../../components/QuickStatusRow';
 
 const dayKey = (iso: string) => format(new Date(iso), 'yyyy-MM-dd');
 
@@ -31,9 +28,8 @@ export default function CalendarTab() {
   const [selected, setSelected] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [appts, setAppts] = useState<AppointmentBalance[]>([]);
   const [loadError, setLoadError] = useState(false);
-  // On a computer the page is a centred column; keep the Book button beside it, not in the far corner
-  const { width } = useWindowDimensions();
-  const fabRight = Math.max(space.xl, (width - CONTENT_W) / 2 + space.lg);
+  const wide = useWindowDimensions().width >= WIDE;
+  const { openBooking } = useSheets();
 
   const load = useCallback(async () => {
     const { data, error } = await supabase.from('appointment_balances').select('*')
@@ -45,7 +41,7 @@ export default function CalendarTab() {
     setAppts((data as AppointmentBalance[]) ?? []);
   }, [month]);
 
-  useFocusEffect(useCallback(() => { load(); }, [load]));
+  useLoad(load);
 
   const marked = useMemo(() => {
     const m: Record<string, any> = {};
@@ -94,7 +90,7 @@ export default function CalendarTab() {
           <View style={s.nav}>
             <Pressable onPress={() => goToDay(addDays(selectedDate, -1))} style={s.arrow}
               accessibilityRole="button" accessibilityLabel="Previous day">
-              <Ionicons name="chevron-back" size={26} color={colors.primary} />
+              <Ionicons name="chevron-back" size={26} color={colors.textSoft} />
             </Pressable>
             <View style={{ flex: 1, alignItems: 'center' }}>
               <Heading>{format(selectedDate, 'EEEE d MMMM')}</Heading>
@@ -102,68 +98,81 @@ export default function CalendarTab() {
             </View>
             <Pressable onPress={() => goToDay(addDays(selectedDate, 1))} style={s.arrow}
               accessibilityRole="button" accessibilityLabel="Next day">
-              <Ionicons name="chevron-forward" size={26} color={colors.primary} />
+              <Ionicons name="chevron-forward" size={26} color={colors.textSoft} />
             </Pressable>
           </View>
           {loadError && <View style={{ paddingHorizontal: space.lg }}><LoadError onRetry={load} /></View>}
           <DayView date={selectedDate} appts={dayList}
             onPressAppt={(id) => router.push(`/appointment/${id}`)}
-            onPressSlot={(d) => router.push(`/appointment/new?date=${selected}&time=${format(d, 'HH:mm')}`)} />
+            onPressSlot={(d) => openBooking({ date: selected, time: format(d, 'HH:mm') })} />
         </View>
       ) : (
-        <FlatList data={dayList} keyExtractor={(a) => a.id}
-          contentContainerStyle={s.list}
-          ListHeaderComponent={
-            <View style={{ gap: space.md }}>
-              <View style={s.calCard}>
-                <Calendar key={format(month, 'yyyy-MM')} current={format(month, 'yyyy-MM-dd')} markingType="multi-dot" markedDates={marked}
-                  onDayPress={(d) => { haptic.tap(); setSelected(d.dateString); }}
-                  onMonthChange={(d) => setMonth(new Date(d.year, d.month - 1, 1))}
-                  enableSwipeMonths={false}
-                  theme={{
-                    calendarBackground: colors.surface,
-                    todayTextColor: colors.primary, arrowColor: colors.primary,
-                    selectedDayBackgroundColor: colors.primary, selectedDayTextColor: colors.textOnPrimary,
-                    dayTextColor: colors.text, textDisabledColor: colors.outsideMonth, textInactiveColor: colors.closedDay, monthTextColor: colors.text,
-                    dotStyle: { width: 8, height: 8, borderRadius: 4 },
-                    textSectionTitleColor: colors.textMuted,
-                    textDayFontFamily: fonts.body, textMonthFontFamily: fonts.bodyBold, textDayHeaderFontFamily: fonts.bodyBold,
-                    textDayFontSize: 17, textMonthFontSize: 20, textDayHeaderFontSize: 13,
-                  }} />
-              </View>
-              <View style={s.legend}>
-                <Legend color={TREATMENT_COLOR.booked} label={TREATMENT.booked.label} />
-                <Legend color={TREATMENT_COLOR.completed} label={TREATMENT.completed.label} />
-                <Legend color={TREATMENT_COLOR.cancelled} label={`${TREATMENT.cancelled.label} / ${TREATMENT.no_show.label}`} />
-                <Legend color={colors.closedDay} label="Closed" />
-              </View>
-              {loadError && <LoadError onRetry={load} />}
+        <ScrollView contentContainerStyle={[s.list, wide && s.listWide]}>
+          <View style={[s.monthCol, wide && { width: 400 }]}>
+            <View style={s.calCard}>
+              <Calendar key={format(month, 'yyyy-MM')} current={format(month, 'yyyy-MM-dd')} markingType="multi-dot" markedDates={marked}
+                onDayPress={(d) => { haptic.tap(); setSelected(d.dateString); }}
+                onMonthChange={(d) => setMonth(new Date(d.year, d.month - 1, 1))}
+                enableSwipeMonths={false}
+                dayComponent={({ date, state, marking }: any) => {
+                  if (!date) return <View style={s.day} />;
+                  const on = !!marking?.selected;
+                  const off = state === 'disabled';
+                  const closed = !!marking?.inactive;
+                  const today = state === 'today';
+                  return (
+                    <Pressable onPress={() => { haptic.tap(); setSelected(date.dateString); }} style={[s.day, on && s.dayOn]}
+                      accessibilityRole="button" accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${format(new Date(date.dateString + 'T12:00'), 'EEEE d MMMM')}${marking?.dots?.length ? `, ${marking.dots.length} booking${marking.dots.length === 1 ? '' : 's'}` : ''}`}>
+                      <Text style={[s.dayNum, off && { color: colors.outsideMonth }, closed && !on && { color: colors.closedDay },
+                        today && !on && { color: colors.textSoft, fontFamily: fonts.bodyBold }, on && s.dayNumOn]}>{date.day}</Text>
+                      <View style={s.dots}>
+                        {(marking?.dots ?? []).map((d: { key: string; color: string }) => (
+                          <View key={d.key} style={[s.dot, { backgroundColor: on ? colors.textOnPrimary : d.color }]} />
+                        ))}
+                      </View>
+                    </Pressable>
+                  );
+                }}
+                theme={{
+                  calendarBackground: colors.surface,
+                  todayTextColor: colors.text, arrowColor: colors.textSoft,
+                  selectedDayBackgroundColor: colors.primary, selectedDayTextColor: colors.textOnPrimary,
+                  dayTextColor: colors.text, textDisabledColor: colors.outsideMonth, textInactiveColor: colors.closedDay, monthTextColor: colors.text,
+                  dotStyle: { width: 6, height: 6, borderRadius: 3 },
+                  textSectionTitleColor: colors.textMuted,
+                  textDayFontFamily: fonts.body, textMonthFontFamily: fonts.heading, textDayHeaderFontFamily: fonts.bodyBold,
+                  textDayFontSize: 16, textMonthFontSize: 19, textDayHeaderFontSize: 12,
+                }} />
+            </View>
+            <View style={s.legend}>
+              <Legend color={TREATMENT_COLOR.booked} label={TREATMENT.booked.label} />
+              <Legend color={TREATMENT_COLOR.completed} label={TREATMENT.completed.label} />
+              <Legend color={TREATMENT_COLOR.cancelled} label={`${TREATMENT.cancelled.label} / ${TREATMENT.no_show.label}`} />
+              <Legend color={colors.closedDay} label="Closed" />
+            </View>
+          </View>
+          <View style={{ flex: wide ? 1 : undefined, gap: space.md }}>
+            {loadError && <LoadError onRetry={load} />}
+            <View style={s.dayPanel}>
               <View style={s.dayHead}>
                 <Heading style={{ flex: 1 }}>{isToday(selectedDate) ? 'Today' : format(selectedDate, 'EEEE d MMMM')}</Heading>
                 {todayLink}
+                <Pressable onPress={() => openBooking({ date: selected })} style={s.bookBtn} accessibilityRole="button"
+                  accessibilityLabel={`Book ${format(selectedDate, 'EEEE d MMMM')}`}>
+                  <Ionicons name="add" size={18} color={colors.textSoft} />
+                  <Text style={s.bookText}>Book</Text>
+                </Pressable>
               </View>
+              <View style={s.goldRule} />
+              {dayList.length === 0 && !loadError ? (
+                <EmptyState icon="calendar-clear-outline" title="Nothing booked" message={hours.days.includes(selectedDate.getDay()) ? 'This day is free.' : 'The spa is closed this day.'}
+                  actionLabel="Book this day" onAction={() => openBooking({ date: selected })} />
+              ) : dayList.map((a, i) => <VisitRow key={a.id} a={a} onChanged={load} last={i === dayList.length - 1} />)}
             </View>
-          }
-          ListEmptyComponent={loadError ? null : (
-            <EmptyState icon="calendar-clear-outline" title="Nothing booked" message="This day is free."
-              actionLabel="Book this day" onAction={() => router.push(`/appointment/new?date=${selected}`)} />
-          )}
-          renderItem={({ item: a }) => (
-            <QuickStatusRow a={a} onChanged={load}>
-            <ListRow title={a.client_name} subtitle={[a.service_name, Number(a.price) > 0 && TTD(Number(a.price)), a.notes?.startsWith('[Website]') && 'Booked online, tap for their notes'].filter(Boolean).join(' · ')}
-              left={<TimeBadge date={new Date(a.starts_at)} />}
-              status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
-              accent={TREATMENT_COLOR[a.status]}
-              onPress={() => router.push(`/appointment/${a.id}`)} />
-            </QuickStatusRow>
-          )} />
+          </View>
+        </ScrollView>
       )}
-
-      <PressableScale style={[s.fab, { right: fabRight }]} onPress={() => { haptic.tap(); router.push(`/appointment/new?date=${selected}`); }}
-        accessibilityRole="button" accessibilityLabel="New booking">
-        <Ionicons name="add" size={26} color={colors.textOnPrimary} />
-        <Text style={s.fabText}>Book</Text>
-      </PressableScale>
     </View>
   );
 }
@@ -175,18 +184,28 @@ const Legend = ({ color, label }: { color: string; label: string }) => (
   </View>
 );
 
-const CONTENT_W = 640;
 const s = StyleSheet.create({
-  top: { paddingHorizontal: space.lg, paddingTop: space.sm, paddingBottom: space.sm, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  list: { padding: space.lg, paddingBottom: 110, gap: space.md, width: '100%', maxWidth: 640, alignSelf: 'center' },
-  calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.sm, overflow: 'hidden', ...shadow.card },
+  // The selected day is one solid rose circle with its booking dots inside, in white
+  day: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  dayOn: { backgroundColor: colors.primary },
+  dayNum: { fontFamily: fonts.body, fontSize: 16, lineHeight: 18, color: colors.text },
+  dayNumOn: { color: colors.textOnPrimary, fontFamily: fonts.bodyBold },
+  dots: { flexDirection: 'row', gap: 3, height: 5 },
+  dot: { width: 5, height: 5, borderRadius: 3 },
+  top: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, width: '100%', maxWidth: 1120, alignSelf: 'center' },
+  list: { padding: space.lg, paddingBottom: space.xxl, gap: space.lg, width: '100%', maxWidth: 680, alignSelf: 'center' },
+  listWide: { flexDirection: 'row', alignItems: 'flex-start', maxWidth: 1120 },
+  monthCol: { gap: space.md },
+  calCard: { backgroundColor: colors.surface, borderRadius: radius.lg, padding: space.sm, overflow: 'hidden', borderWidth: 1, borderColor: colors.border },
+  dayPanel: { backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  goldRule: { height: StyleSheet.hairlineWidth, backgroundColor: colors.gold, opacity: 0.55, marginHorizontal: space.lg },
+  bookBtn: { flexDirection: 'row', alignItems: 'center', gap: 2, borderWidth: 1, borderColor: colors.primary, borderRadius: radius.pill,
+    paddingHorizontal: 12, minHeight: 34, marginLeft: space.sm },
+  bookText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 14 },
   legend: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg, justifyContent: 'center' },
-  dayHead: { flexDirection: 'row', alignItems: 'center', marginTop: space.sm },
+  dayHead: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: space.md },
   nav: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space.sm, paddingVertical: space.xs },
-  arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.blush },
+  arrow: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.cream },
   todayBtn: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.primary, marginTop: 4 },
-  todayText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 14 },
-  fab: { position: 'absolute', right: space.xl, bottom: space.xl, height: 58, borderRadius: 29, paddingHorizontal: 22,
-    backgroundColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 6, ...shadow.raised },
-  fabText: { color: colors.textOnPrimary, fontFamily: fonts.bodyBold, fontSize: 18 },
+  todayText: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 14 },
 });

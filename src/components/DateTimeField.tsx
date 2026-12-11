@@ -13,7 +13,7 @@ export default function DateTimeField({ value, onChange }: Props) {
   if (Platform.OS === 'web') {
     return (
       <View style={s.box}>
-        <Ionicons name="calendar-outline" size={20} color={colors.primary} />
+        <Ionicons name="calendar-outline" size={20} color={colors.textSoft} />
         {createElement('input', {
           type: 'datetime-local',
           step: 900,
@@ -47,7 +47,7 @@ export default function DateTimeField({ value, onChange }: Props) {
   });
   return (
     <Pressable onPress={open} style={s.box} accessibilityRole="button" accessibilityLabel="Change date and time">
-      <Ionicons name="calendar-outline" size={20} color={colors.primary} />
+      <Ionicons name="calendar-outline" size={20} color={colors.textSoft} />
       <Text style={s.text}>{format(value, 'EEE d MMM yyyy, h:mm a')}</Text>
       <Text style={s.change}>Change</Text>
     </Pressable>
@@ -58,5 +58,5 @@ const s = StyleSheet.create({
   box: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.surface, borderRadius: radius.md,
     borderWidth: 1, borderColor: colors.border, paddingHorizontal: 14, minHeight: touch.min + 6 },
   text: { flex: 1, fontSize: 17 },
-  change: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 15 },
+  change: { color: colors.textSoft, fontFamily: fonts.bodyBold, fontSize: 15 },
 });
