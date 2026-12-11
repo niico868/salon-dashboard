@@ -142,9 +142,11 @@ export default function SalesTab() {
               <View key={a.id} style={s.inv}>
                 <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${a.id}`)} accessibilityRole="button"
                   accessibilityLabel={`${a.client_name}, ${format(new Date(a.starts_at), 'EEEE d MMMM')}, ${a.service_name}`}>
-                  <Text style={s.invName}>{a.client_name}</Text>
+                  <View style={s.nameLine}>
+                    <Text style={s.invName}>{a.client_name}</Text>
+                    <VisitPaymentChip a={a} small />
+                  </View>
                   <Small>{format(new Date(a.starts_at), 'EEE d MMM')} · {a.service_name}{Number(a.price) > 0 ? ` · ${TTD(Number(a.price))}` : ''}</Small>
-                  <VisitPaymentChip a={a} />
                 </Pressable>
                 {Number(a.price) > 0 && (
                   <Pressable onPress={() => shareAppointmentInvoice(a.id)} hitSlop={8} style={s.pdf}
@@ -184,6 +186,7 @@ const s = StyleSheet.create({
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 12, height: 12, borderRadius: 3 },
   inv: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, borderTopWidth: 1, borderTopColor: colors.border },
+  nameLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
   invName: { fontFamily: fonts.bodyBold, fontSize: 17 },
   pdf: { alignItems: 'center', gap: 2, padding: 8, borderRadius: radius.md, backgroundColor: colors.blush, minWidth: 64 },
   pdfText: { color: colors.primary, fontFamily: fonts.bodyBold, fontSize: 13 },

@@ -60,7 +60,7 @@ export default function Visits() {
       ))}
       {(list ?? []).map((a) => (
         <ListRow key={a.id} title={a.client_name} subtitle={`${format(new Date(a.starts_at), 'EEE d MMM, h:mm a')} · ${a.service_name}`}
-          right={owed ? <VisitPaymentChip a={a} /> : <TreatmentChip status={a.status} late />} onPress={() => router.push(`/appointment/${a.id}`)} />
+          status={owed ? <VisitPaymentChip a={a} small /> : <TreatmentChip status={a.status} late small />} onPress={() => router.push(`/appointment/${a.id}`)} />
       ))}
     </Screen>
   );

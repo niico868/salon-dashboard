@@ -1,6 +1,6 @@
 import { StyleSheet, Text, View } from 'react-native';
 import { TTD } from '../lib/money';
-import { PAYMENT, T, toPaymentStatus, TREATMENT, visitPaymentStatus, type PaymentStatus, type Tone, type TreatmentStatus } from '../lib/statuses';
+import { BILLABLE_TREATMENT, PAYMENT, T, toPaymentStatus, TREATMENT, visitPaymentStatus, type PaymentStatus, type Tone, type TreatmentStatus } from '../lib/statuses';
 import { colors, fonts, radius } from '../lib/theme';
 
 // Small coloured pills with fixed meanings, used on lists, the calendar and appointment screens.
@@ -34,11 +34,11 @@ const OTHER: Record<ChipStatus, { label: string; tone: Tone }> = {
   hidden:  { label: 'Hidden',  tone: 'neutral' },
 };
 
-export function Chip({ label, tone }: { label: string; tone: Tone }) {
+export function Chip({ label, tone, small }: { label: string; tone: Tone; small?: boolean }) {
   const t = TONE[tone];
   return (
-    <View style={[s.chip, { backgroundColor: t.bg }]}>
-      <Text style={[s.text, { color: t.fg }]}>{label}</Text>
+    <View style={[s.chip, small && s.chipSmall, { backgroundColor: t.bg }]}>
+      <Text style={[s.text, small && s.textSmall, { color: t.fg }]}>{label}</Text>
     </View>
   );
 }
@@ -49,25 +49,38 @@ export default function StatusChip({ status, label }: { status: ChipStatus; labe
 }
 
 /** Awaiting / Done / No-show / Cancelled. `late` marks an Awaiting visit whose time has passed. */
-export function TreatmentChip({ status, late }: { status: TreatmentStatus; late?: boolean }) {
+export function TreatmentChip({ status, late, small }: { status: TreatmentStatus; late?: boolean; small?: boolean }) {
   const t = TREATMENT[status] ?? TREATMENT.booked;
-  return <Chip label={t.label} tone={late && status === T.awaiting ? 'warning' : t.tone} />;
+  return <Chip label={t.label} tone={late && status === T.awaiting ? 'warning' : t.tone} small={small} />;
 }
 
-export function PaymentChip({ status, label }: { status: PaymentStatus | string; label?: string }) {
+export function PaymentChip({ status, label, small }: { status: PaymentStatus | string; label?: string; small?: boolean }) {
   const p = PAYMENT[toPaymentStatus(status)];
-  return <Chip label={label ?? p.label} tone={p.tone} />;
+  return <Chip label={label ?? p.label} tone={p.tone} small={small} />;
 }
 
 /** The payment status of a whole visit. Unpaid visits show what is still owed. */
-export function VisitPaymentChip({ a }: { a: { status: string; price: number | string; balance: number | string; paid: number | string } }) {
+type VisitMoney = { status: string; price: number | string; balance: number | string; paid: number | string };
+export function VisitPaymentChip({ a, small }: { a: VisitMoney; small?: boolean }) {
   const st = visitPaymentStatus(a);
-  if (st !== 'unpaid') return <PaymentChip status={st} />;
+  if (st !== 'unpaid') return <PaymentChip status={st} small={small} />;
   const extra = Number(a.price) <= 0 ? 'no price' : TTD(Number(a.balance));
-  return <PaymentChip status="unpaid" label={`Unpaid · ${extra}`} />;
+  return <PaymentChip status="unpaid" label={`${PAYMENT.unpaid.label} · ${extra}`} small={small} />;
+}
+
+/** Both statuses of a visit, side by side, to sit next to the client's name in a list. */
+export function VisitChips({ a, late }: { a: VisitMoney & { status: TreatmentStatus }; late?: boolean }) {
+  return (
+    <>
+      <TreatmentChip status={a.status} late={late} small />
+      {BILLABLE_TREATMENT.includes(a.status) && <VisitPaymentChip a={a} small />}
+    </>
+  );
 }
 
 const s = StyleSheet.create({
   chip: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
   text: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  chipSmall: { paddingHorizontal: 9, paddingVertical: 3 },
+  textSmall: { fontSize: 13 },
 });

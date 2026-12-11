@@ -161,11 +161,14 @@ export default function AppointmentDetail() {
       <Card>
         <View style={s.head}>
           <Avatar name={a.client_name} size={52} />
-          <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flex: 1, gap: 4 }}>
             <Text style={s.name}>{a.client_name}</Text>
-            <Body style={{ color: colors.textSoft }}>{a.service_name}</Body>
+            <View style={s.chipLine}>
+              <Body style={{ color: colors.textSoft }}>{a.service_name}</Body>
+              <TreatmentChip status={a.status} late={late} small />
+              {a.status !== T.cancelled && a.status !== T.noShow && <VisitPaymentChip a={a} small />}
+            </View>
           </View>
-          <TreatmentChip status={a.status} late={late} />
         </View>
         <View style={s.when}>
           <Ionicons name="calendar-outline" size={20} color={colors.primary} />
@@ -252,6 +255,7 @@ export default function AppointmentDetail() {
 const s = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.xs },
   name: { fontFamily: fonts.title, fontSize: 22, lineHeight: 28 },
+  chipLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
   when: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, marginTop: space.xs },
   warning: { color: colors.warning, fontFamily: fonts.bodyBold },

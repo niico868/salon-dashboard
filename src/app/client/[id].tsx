@@ -15,7 +15,7 @@ import Screen from '../../components/Screen';
 import SectionHeader from '../../components/SectionHeader';
 import { SkeletonList } from '../../components/Skeleton';
 import PageHint from '../../components/PageHint';
-import { TreatmentChip, VisitPaymentChip } from '../../components/StatusChip';
+import { VisitChips } from '../../components/StatusChip';
 import { useToast } from '../../components/Toast';
 import { Body, Small } from '../../components/Typography';
 import { isFormAnswers, parseAnswers } from '../../lib/answers';
@@ -150,7 +150,7 @@ export default function ClientProfile() {
       {upcoming.length > 0 && <SectionHeader title="Coming up" count={upcoming.length} />}
       {upcoming.map((v) => (
         <ListRow key={v.id} title={v.service_name} subtitle={format(new Date(v.starts_at), 'EEEE d MMM, h:mm a')}
-          right={<TreatmentChip status={v.status} />} accent={colors.primary}
+          status={<VisitChips a={v} />} accent={colors.primary}
           onPress={() => router.push(`/appointment/${v.id}`)} />
       ))}
 
@@ -161,12 +161,11 @@ export default function ClientProfile() {
         <View key={v.id} style={s.visit}>
           <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${v.id}`)} accessibilityRole="button"
             accessibilityLabel={`${v.service_name}, ${format(new Date(v.starts_at), 'EEEE d MMMM yyyy')}`}>
-            <Text style={s.visitTitle}>{v.service_name} · {TTD(Number(v.price))}</Text>
-            <Small>{format(new Date(v.starts_at), 'EEE d MMM yyyy, h:mm a')}</Small>
             <View style={s.chips}>
-              <TreatmentChip status={v.status} late={v.status === T.awaiting} />
-              {BILLABLE_TREATMENT.includes(v.status) && <VisitPaymentChip a={v} />}
+              <Text style={s.visitTitle}>{v.service_name} · {TTD(Number(v.price))}</Text>
+              <VisitChips a={v} late={v.status === T.awaiting} />
             </View>
+            <Small>{format(new Date(v.starts_at), 'EEE d MMM yyyy, h:mm a')}</Small>
           </Pressable>
           {v.status !== T.cancelled && Number(v.price) > 0 && (
             <Pressable onPress={() => shareAppointmentInvoice(v.id)} hitSlop={8} style={s.pdf}
@@ -201,7 +200,7 @@ const Stat = ({ label, value, color }: { label: string; value: string; color?: s
 );
 
 const s = StyleSheet.create({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
   name: { fontFamily: fonts.title, fontSize: 26, lineHeight: 32, textAlign: 'center' },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: space.sm, justifyContent: 'center', marginTop: space.xs },
   stats: { flexDirection: 'row', gap: space.sm },

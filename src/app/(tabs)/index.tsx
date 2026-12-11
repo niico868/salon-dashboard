@@ -21,7 +21,7 @@ import Screen from '../../components/Screen';
 import SectionHeader from '../../components/SectionHeader';
 import { SkeletonList } from '../../components/Skeleton';
 import PageHint from '../../components/PageHint';
-import StatusChip, { TREATMENT_COLOR, TreatmentChip } from '../../components/StatusChip';
+import StatusChip, { TREATMENT_COLOR, VisitChips } from '../../components/StatusChip';
 import StickySectionBar, { BarSection } from '../../components/StickySectionBar';
 import TimeBadge from '../../components/TimeBadge';
 import { useToast } from '../../components/Toast';
@@ -364,9 +364,9 @@ export default function Dashboard() {
           ) : todayList.map((a, i) => (
             <FadeInView key={a.id} index={i}>
               <ListRow title={a.client_name}
-                subtitle={a.service_name + (BILLABLE_TREATMENT.includes(a.status) && Number(a.balance) > 0 ? ` · Unpaid ${TTD(Number(a.balance))}` : '')}
+                subtitle={a.service_name}
                 left={<TimeBadge date={new Date(a.starts_at)} />}
-                right={<TreatmentChip status={a.status} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
+                status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
                 accent={a.status === T.awaiting ? undefined : TREATMENT_COLOR[a.status]}
                 onPress={() => router.push(`/appointment/${a.id}`)} />
             </FadeInView>
@@ -395,6 +395,7 @@ export default function Dashboard() {
             ? <Body style={{ color: colors.textMuted }}>Nothing booked for the next 7 days.</Body>
             : upcoming.map((a) => (
               <ListRow key={a.id} title={a.client_name} subtitle={`${format(new Date(a.starts_at), 'EEEE d MMM')} · ${a.service_name}`}
+                status={<VisitChips a={a} />}
                 left={<TimeBadge date={new Date(a.starts_at)} showDay />}
                 onPress={() => router.push(`/appointment/${a.id}`)} />
             ))}

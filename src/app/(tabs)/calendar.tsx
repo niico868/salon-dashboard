@@ -8,7 +8,7 @@ import { Text } from '../../components/AppText';
 import DayView from '../../components/DayView';
 import EmptyState from '../../components/EmptyState';
 import PageHint from '../../components/PageHint';
-import { TREATMENT_COLOR, TreatmentChip } from '../../components/StatusChip';
+import { TREATMENT_COLOR, VisitChips } from '../../components/StatusChip';
 import ListRow from '../../components/ListRow';
 import LoadError from '../../components/LoadError';
 import PressableScale from '../../components/PressableScale';
@@ -150,7 +150,7 @@ export default function CalendarTab() {
           renderItem={({ item: a }) => (
             <ListRow title={a.client_name} subtitle={[a.service_name, Number(a.price) > 0 && TTD(Number(a.price)), a.notes?.startsWith('[Website]') && 'Booked online, tap for their notes'].filter(Boolean).join(' · ')}
               left={<TimeBadge date={new Date(a.starts_at)} />}
-              right={<TreatmentChip status={a.status} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
+              status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
               accent={TREATMENT_COLOR[a.status]}
               onPress={() => router.push(`/appointment/${a.id}`)} />
           )} />
