@@ -21,6 +21,7 @@ import { T, TREATMENT } from '../../lib/statuses';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, hours, radius, shadow, space } from '../../lib/theme';
 import type { AppointmentBalance } from '../../lib/types';
+import QuickStatusRow from '../../components/QuickStatusRow';
 
 const dayKey = (iso: string) => format(new Date(iso), 'yyyy-MM-dd');
 
@@ -82,7 +83,7 @@ export default function CalendarTab() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={s.top}>
         <PageHint page="calendar" text={mode === 'month'
-          ? 'Tap a day to see its bookings. Dots: rose is Awaiting, green is Done, grey is Cancelled or No-show.'
+          ? 'Tap a day to see its bookings. Swipe a booking left to set it Done or No-show, or press and hold for all statuses.'
           : 'Tap a free (green) gap to book it. Tap a booking to open it and change its status.'} />
         <Segmented value={mode} onChange={setMode}
           options={[{ value: 'month', label: 'Month' }, { value: 'day', label: 'Day by hour' }]} />
@@ -148,11 +149,13 @@ export default function CalendarTab() {
               actionLabel="Book this day" onAction={() => router.push(`/appointment/new?date=${selected}`)} />
           )}
           renderItem={({ item: a }) => (
+            <QuickStatusRow a={a} onChanged={load}>
             <ListRow title={a.client_name} subtitle={[a.service_name, Number(a.price) > 0 && TTD(Number(a.price)), a.notes?.startsWith('[Website]') && 'Booked online, tap for their notes'].filter(Boolean).join(' · ')}
               left={<TimeBadge date={new Date(a.starts_at)} />}
               status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
               accent={TREATMENT_COLOR[a.status]}
               onPress={() => router.push(`/appointment/${a.id}`)} />
+            </QuickStatusRow>
           )} />
       )}
 

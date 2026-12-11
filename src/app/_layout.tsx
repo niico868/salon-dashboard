@@ -3,6 +3,7 @@ import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, AppState, Platform, View } from 'react-native';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { setupNotifications, syncReminders } from '../lib/notifications';
 import { supabase } from '../lib/supabase';
 import { ToastProvider } from '../components/Toast';
@@ -50,6 +51,7 @@ export default function RootLayout() {
   );
 
   return (
+    <GestureHandlerRootView style={{ flex: 1 }}>
     <ToastProvider>
     <Stack screenOptions={{
       headerStyle: { backgroundColor: C.bg },
@@ -74,5 +76,6 @@ export default function RootLayout() {
       </Stack.Protected>
     </Stack>
     </ToastProvider>
+    </GestureHandlerRootView>
   );
 }

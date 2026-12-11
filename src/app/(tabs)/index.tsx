@@ -36,6 +36,7 @@ import { rangeFor, Sales, salesBetween } from '../../lib/sales';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, space } from '../../lib/theme';
 import type { AppointmentBalance, Client, Enquiry } from '../../lib/types';
+import QuickStatusRow from '../../components/QuickStatusRow';
 
 // Website messages are big cards. Show the newest few so today's bookings stay near the top.
 const ENQUIRIES_SHOWN = 3;
@@ -363,12 +364,14 @@ export default function Dashboard() {
             </Card>
           ) : todayList.map((a, i) => (
             <FadeInView key={a.id} index={i}>
-              <ListRow title={a.client_name}
-                subtitle={a.service_name}
-                left={<TimeBadge date={new Date(a.starts_at)} />}
-                status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
-                accent={a.status === T.awaiting ? undefined : TREATMENT_COLOR[a.status]}
-                onPress={() => router.push(`/appointment/${a.id}`)} />
+              <QuickStatusRow a={a} onChanged={load}>
+                <ListRow title={a.client_name}
+                  subtitle={a.service_name}
+                  left={<TimeBadge date={new Date(a.starts_at)} />}
+                  status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
+                  accent={a.status === T.awaiting ? undefined : TREATMENT_COLOR[a.status]}
+                  onPress={() => router.push(`/appointment/${a.id}`)} />
+              </QuickStatusRow>
             </FadeInView>
           ))}
 

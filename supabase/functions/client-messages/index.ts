@@ -150,6 +150,13 @@ async function run(dryRun: boolean) {
   const allAppts = new Map(apptRows.map((a) => [a.id, a]));
 
   const tokens = new Map(clientRows.map((c) => [c.id, c.unsubscribe_token]));
+  // Clients who already had an aftercare email: only the first one asks for a Google review
+  const hadAftercare = new Set<string>();
+  if (settings.review_url) {
+    const prev = await db.from('client_messages').select('client_id').eq('owner_id', OWNER_ID).eq('kind', 'aftercare').eq('status', 'sent');
+    if (prev.error) throw prev.error;
+    for (const r of prev.data as { client_id: string | null }[]) if (r.client_id) hadAftercare.add(r.client_id);
+  }
   const due = dueMessages(now, clientRows, [...allAppts.values()],
     new Set((sent.data as { dedupe_key: string }[]).map((s) => s.dedupe_key)), new Set(settings.off_kinds));
 
@@ -173,7 +180,9 @@ async function run(dryRun: boolean) {
         firstName: firstName(d.client.full_name), serviceName: d.appointment?.service_name,
         startsAt: d.appointment?.starts_at, movedFrom: d.appointment?.moved_from ?? undefined, bookingUrl: BOOKING_URL, salonPhone: SALON_PHONE,
         unsubscribeUrl: unsubscribeUrl(tokens.get(d.client.id) ?? '', d.kind),
+        firstAftercare: d.kind === 'aftercare' && !hadAftercare.has(d.client.id),
       }, settings, d.key);
+      if (d.kind === 'aftercare') hadAftercare.add(d.client.id);
       await db.from('client_messages').update({ provider_id: id }).eq('id', claim.data.id);
       results.push({ key: d.key, ok: true });
     } catch (e) {
@@ -197,6 +206,7 @@ async function sendSamples(to: string) {
         movedFrom: new Date(Date.now() + DAY).toISOString(),
         bookingUrl: BOOKING_URL, salonPhone: SALON_PHONE,
         unsubscribeUrl: `${SELF_URL}?unsubscribe=00000000-0000-0000-0000-000000000000&scope=all`,
+        firstAftercare: true,
       }, settings);
       results.push({ kind, ok: true });
     } catch (e) {

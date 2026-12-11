@@ -16,6 +16,7 @@ import { BILLABLE_TREATMENT, T } from '../lib/statuses';
 import { supabase } from '../lib/supabase';
 import { colors, fonts } from '../lib/theme';
 import type { AppointmentBalance } from '../lib/types';
+import QuickStatusRow from '../components/QuickStatusRow';
 
 // Two lists opened from Home: past visits nobody closed out, and past visits with money still owed.
 export default function Visits() {
@@ -43,7 +44,7 @@ export default function Visits() {
       <Stack.Screen options={{ title: owed ? 'Money owed' : 'Visits to close out' }} />
       <PageHint page={owed ? 'visits-owed' : 'visits-close'} text={owed
         ? 'Every visit here is Unpaid. Open one and tap Take payment when the money comes in.'
-        : 'These visits have passed but are still Awaiting. Set each one to Done or No-show so emails and Sales stay right.'} />
+        : 'These visits have passed but are still Awaiting. Swipe each one left to set Done or No-show.'} />
       {loadError && <LoadError onRetry={load} />}
       {list === null && !loadError && <SkeletonList count={3} />}
       {list !== null && list.length === 0 && (
@@ -56,11 +57,13 @@ export default function Visits() {
           <Text style={s.total}>{TTD(total)}</Text>
         </View>
       ) : (
-        <Label>Open each visit and set it to Done or No-show.</Label>
+        <Label>Swipe a visit left for Done or No-show, or open it.</Label>
       ))}
       {(list ?? []).map((a) => (
-        <ListRow key={a.id} title={a.client_name} subtitle={`${format(new Date(a.starts_at), 'EEE d MMM, h:mm a')} · ${a.service_name}`}
-          status={owed ? <VisitPaymentChip a={a} small /> : <TreatmentChip status={a.status} late small />} onPress={() => router.push(`/appointment/${a.id}`)} />
+        <QuickStatusRow key={a.id} a={a} onChanged={load}>
+          <ListRow title={a.client_name} subtitle={`${format(new Date(a.starts_at), 'EEE d MMM, h:mm a')} · ${a.service_name}`}
+            status={owed ? <VisitPaymentChip a={a} small /> : <TreatmentChip status={a.status} late small />} onPress={() => router.push(`/appointment/${a.id}`)} />
+        </QuickStatusRow>
       ))}
     </Screen>
   );

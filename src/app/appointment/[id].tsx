@@ -30,16 +30,14 @@ import { cancelAppointmentReminder, scheduleAppointmentReminder } from '../../li
 import { waLink } from '../../lib/phone';
 import { P, T, toPaymentStatus, TREATMENT, type PaymentStatus } from '../../lib/statuses';
 import { supabase } from '../../lib/supabase';
+import { useVisitStatus } from '../../lib/useVisitStatus';
 import { colors, fonts, space } from '../../lib/theme';
-import type { AppointmentBalance, AppointmentStatus, Enquiry, Payment } from '../../lib/types';
+import type { AppointmentBalance, Enquiry, Payment } from '../../lib/types';
 
 const FORM: Record<Enquiry['source'], string> = {
   contact: 'contact form', consultation: 'VIP consultation', 'treatment-finder': 'treatment finder', visit: 'visiting Trinidad', other: 'website form',
 };
 const METHOD: Record<string, string> = { cash: 'Cash', card: 'Card', transfer: 'Bank transfer', online: 'Online link' };
-const DONE_MESSAGE: Record<AppointmentStatus, string> = {
-  completed: 'Marked as Done', no_show: 'Marked as No-show', cancelled: 'Booking cancelled', booked: 'Back to Awaiting',
-};
 
 export default function AppointmentDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -72,22 +70,11 @@ export default function AppointmentDetail() {
     setForm((forms?.[0] as Enquiry) ?? null);
   }, [id]);
   useFocusEffect(useCallback(() => { load(); }, [load]));
+  const { pick } = useVisitStatus(load);
 
   if (loadError) return <Screen><LoadError onRetry={load} /></Screen>;
   if (!a) return <Screen><SkeletonList count={2} /></Screen>;
 
-  async function setStatus(status: AppointmentStatus) {
-    const { error } = await supabase.from('appointments').update({ status }).eq('id', id);
-    if (error) return Alert.alert('Update failed', error.message);
-    if (status === T.awaiting) await scheduleAppointmentReminder(id, a!.client_name, a!.service_name, new Date(a!.starts_at));
-    else await cancelAppointmentReminder(id);
-    // Done and no-show are one tap, so they can be undone straight away. The aftercare email waits
-    // past this window (see AFTERCARE_HOLD_MS in the client-messages function).
-    if (status === T.done || status === T.noShow) {
-      toast.show(DONE_MESSAGE[status], { duration: 5000, action: { label: 'Undo', onPress: () => setStatus(T.awaiting) } });
-    } else toast.show(DONE_MESSAGE[status]);
-    load();
-  }
   async function reschedule(newStart: Date) {
     const len = differenceInMinutes(new Date(a!.ends_at), new Date(a!.starts_at));
     const { error } = await supabase.from('appointments').update({ starts_at: newStart.toISOString(),
@@ -109,15 +96,6 @@ export default function AppointmentDetail() {
     } finally {
       setSavingTime(false);
     }
-  }
-  // Cancelling sends the client an email, so it asks first
-  function pickStatus(status: AppointmentStatus) {
-    if (status !== T.cancelled) return setStatus(status);
-    haptic.warning();
-    Alert.alert('Cancel this booking?', `${a!.client_name} · ${format(new Date(a!.starts_at), 'EEE d MMM, h:mm a')}\nThey will get a "booking cancelled" email.`, [
-      { text: 'Keep it', style: 'cancel' },
-      { text: 'Cancel booking', style: 'destructive', onPress: () => setStatus(T.cancelled) },
-    ]);
   }
   async function savePaymentStatus(p: Payment, status: PaymentStatus) {
     const { error } = await supabase.from('payments')
@@ -245,7 +223,7 @@ export default function AppointmentDetail() {
 
       <Card>
         <Heading>Treatment status</Heading>
-        <TreatmentStatusPicker value={a.status} onChange={pickStatus} />
+        <TreatmentStatusPicker value={a.status} onChange={(st) => pick(a, st)} />
         <Small>{TREATMENT[a.status].means} {TREATMENT[a.status].emails}</Small>
       </Card>
     </Screen>

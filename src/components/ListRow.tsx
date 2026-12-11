@@ -14,12 +14,13 @@ type Props = {
   right?: React.ReactNode;
   below?: React.ReactNode;
   onPress?: () => void;
+  onLongPress?: () => void;  // press and hold, e.g. to change a visit's status
   accent?: string;          // coloured stripe on the left edge
   style?: ViewStyle;
   accessibilityLabel?: string;
 };
 
-export default function ListRow({ title, subtitle, left, status, right, below, onPress, accent, style, accessibilityLabel }: Props) {
+export default function ListRow({ title, subtitle, left, status, right, below, onPress, onLongPress, accent, style, accessibilityLabel }: Props) {
   const body = (
     <View style={[s.row, accent ? { borderLeftWidth: 5, borderLeftColor: accent } : null, style]}>
       <View style={s.line}>
@@ -39,7 +40,7 @@ export default function ListRow({ title, subtitle, left, status, right, below, o
   );
   if (!onPress) return body;
   return (
-    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}>
+    <PressableScale onPress={onPress} onLongPress={onLongPress} delayLongPress={450} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}>
       {body}
     </PressableScale>
   );
