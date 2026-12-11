@@ -114,6 +114,26 @@ export default function CalendarTab() {
                 onDayPress={(d) => { haptic.tap(); setSelected(d.dateString); }}
                 onMonthChange={(d) => setMonth(new Date(d.year, d.month - 1, 1))}
                 enableSwipeMonths={false}
+                dayComponent={({ date, state, marking }: any) => {
+                  if (!date) return <View style={s.day} />;
+                  const on = !!marking?.selected;
+                  const off = state === 'disabled';
+                  const closed = !!marking?.inactive;
+                  const today = state === 'today';
+                  return (
+                    <Pressable onPress={() => { haptic.tap(); setSelected(date.dateString); }} style={[s.day, on && s.dayOn]}
+                      accessibilityRole="button" accessibilityState={{ selected: on }}
+                      accessibilityLabel={`${format(new Date(date.dateString + 'T12:00'), 'EEEE d MMMM')}${marking?.dots?.length ? `, ${marking.dots.length} booking${marking.dots.length === 1 ? '' : 's'}` : ''}`}>
+                      <Text style={[s.dayNum, off && { color: colors.outsideMonth }, closed && !on && { color: colors.closedDay },
+                        today && !on && { color: colors.primary, fontFamily: fonts.bodyBold }, on && s.dayNumOn]}>{date.day}</Text>
+                      <View style={s.dots}>
+                        {(marking?.dots ?? []).map((d: { key: string; color: string }) => (
+                          <View key={d.key} style={[s.dot, { backgroundColor: on ? colors.textOnPrimary : d.color }]} />
+                        ))}
+                      </View>
+                    </Pressable>
+                  );
+                }}
                 theme={{
                   calendarBackground: colors.surface,
                   todayTextColor: colors.primary, arrowColor: colors.primary,
@@ -165,6 +185,13 @@ const Legend = ({ color, label }: { color: string; label: string }) => (
 );
 
 const s = StyleSheet.create({
+  // The selected day is one solid rose circle with its booking dots inside, in white
+  day: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center', gap: 2 },
+  dayOn: { backgroundColor: colors.primary },
+  dayNum: { fontFamily: fonts.body, fontSize: 16, lineHeight: 18, color: colors.text },
+  dayNumOn: { color: colors.textOnPrimary, fontFamily: fonts.bodyBold },
+  dots: { flexDirection: 'row', gap: 3, height: 5 },
+  dot: { width: 5, height: 5, borderRadius: 3 },
   top: { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.sm, width: '100%', maxWidth: 1120, alignSelf: 'center' },
   list: { padding: space.lg, paddingBottom: space.xxl, gap: space.lg, width: '100%', maxWidth: 680, alignSelf: 'center' },
   listWide: { flexDirection: 'row', alignItems: 'flex-start', maxWidth: 1120 },
