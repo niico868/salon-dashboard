@@ -5,26 +5,31 @@ import { Text } from './AppText';
 import PressableScale from './PressableScale';
 
 // One tappable line in a list: something on the left (time, avatar, icon), a title and subtitle,
-// something on the right (a status chip or amount) and an arrow showing it opens.
+// a status chip right beside the title (`status`), something on the right (an amount) and an arrow showing it opens.
 type Props = {
   title: string;
   subtitle?: string;
   left?: React.ReactNode;
+  status?: React.ReactNode;  // chip(s) shown right next to the title, so the status reads with the name
   right?: React.ReactNode;
   below?: React.ReactNode;
   onPress?: () => void;
+  onLongPress?: () => void;  // press and hold, e.g. to change a visit's status
   accent?: string;          // coloured stripe on the left edge
   style?: ViewStyle;
   accessibilityLabel?: string;
 };
 
-export default function ListRow({ title, subtitle, left, right, below, onPress, accent, style, accessibilityLabel }: Props) {
+export default function ListRow({ title, subtitle, left, status, right, below, onPress, onLongPress, accent, style, accessibilityLabel }: Props) {
   const body = (
     <View style={[s.row, accent ? { borderLeftWidth: 5, borderLeftColor: accent } : null, style]}>
       <View style={s.line}>
         {left}
         <View style={{ flex: 1, gap: 2 }}>
-          <Text style={s.title} numberOfLines={1}>{title}</Text>
+          <View style={s.titleLine}>
+            <Text style={s.title} numberOfLines={1}>{title}</Text>
+            {status}
+          </View>
           {subtitle ? <Text style={s.sub} numberOfLines={2}>{subtitle}</Text> : null}
         </View>
         {right}
@@ -35,7 +40,7 @@ export default function ListRow({ title, subtitle, left, right, below, onPress, 
   );
   if (!onPress) return body;
   return (
-    <PressableScale onPress={onPress} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}>
+    <PressableScale onPress={onPress} onLongPress={onLongPress} delayLongPress={450} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? title}>
       {body}
     </PressableScale>
   );
@@ -45,6 +50,7 @@ const s = StyleSheet.create({
   row: { backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.md,
     minHeight: touch.min + 16, justifyContent: 'center', gap: space.md, ...shadow.card },
   line: { flexDirection: 'row', alignItems: 'center', gap: space.md },
-  title: { fontFamily: fonts.detailSemi, fontSize: 17, color: colors.text },
+  titleLine: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space.sm, rowGap: 4 },
+  title: { flexShrink: 1, fontFamily: fonts.detailSemi, fontSize: 17, color: colors.text },
   sub: { fontFamily: fonts.detail, fontSize: 15, color: colors.textMuted },
 });

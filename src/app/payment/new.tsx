@@ -7,6 +7,7 @@ import Button from '../../components/Button';
 import Card from '../../components/Card';
 import Field from '../../components/Field';
 import LoadError from '../../components/LoadError';
+import PageHint from '../../components/PageHint';
 import Screen from '../../components/Screen';
 import { useToast } from '../../components/Toast';
 import { Body, Heading, Small } from '../../components/Typography';
@@ -15,6 +16,7 @@ import { TTD } from '../../lib/money';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
 import type { AppointmentBalance, Payment } from '../../lib/types';
+import { P } from '../../lib/statuses';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 const METHODS: { value: Payment['method']; label: string; icon: Icon }[] = [
@@ -61,7 +63,7 @@ export default function NewPayment() {
       const { error } = await supabase.from('payments').insert({
         appointment_id: appt?.id ?? null, client_id: appt?.client_id ?? null,
         amount: value, method,
-        status: online ? 'pending' : 'paid',          // online stays pending until the client pays
+        status: online ? P.unpaid : P.paid,           // a payment link stays Unpaid until the client pays
         paid_at: online ? null : new Date().toISOString(),
         reference: reference || null, payment_url: online ? link.trim() : null, note: note || null,
       });
@@ -82,6 +84,8 @@ export default function NewPayment() {
       <Button title={online ? 'Save and send link' : value > 0 ? `Record ${TTD(value)} payment` : 'Record payment'}
         icon={online ? 'share-outline' : 'checkmark-circle'} size="lg" loading={saving} onPress={save} />
     }>
+      <PageHint page="payment-new" text={online ? 'A payment link is saved as Unpaid. Set it to Paid on the visit once the money arrives.'
+        : 'Check the amount and how they paid. It saves as Paid and counts in Sales right away.'} />
       {appt && (
         <Card tone="soft">
           <Text style={s.who}>{appt.client_name}</Text>
@@ -118,7 +122,7 @@ export default function NewPayment() {
         </View>
         {online ? (
           <Field label="Payment link" placeholder="Paste the link here" autoCapitalize="none" value={link} onChangeText={setLink}
-            hint="The payment stays as 'waiting' until you mark it paid." />
+            hint="It stays Unpaid until you set it to Paid on the visit." />
         ) : (
           <Field label="Receipt or bank reference (optional)" placeholder="e.g. Ref 48213" value={reference} onChangeText={setReference} />
         )}

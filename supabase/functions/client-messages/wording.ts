@@ -14,6 +14,7 @@ export type EmailSettings = {
   birthday_discount: number;
   wording: Partial<Record<EmailKind, Partial<Wording>>>;
   aftercare: Record<string, string>; // treatment title -> one point per line
+  review_url?: string | null;        // Google review link; the first aftercare email asks for a review
 };
 
 export const DEFAULT_SETTINGS: EmailSettings = {

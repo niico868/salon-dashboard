@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
-import { addDays, eachDayOfInterval, endOfMonth, format, isSameMonth, isToday, startOfMonth } from 'date-fns';
+import { addDays, eachDayOfInterval, endOfMonth, format, isPast, isSameMonth, isToday, startOfMonth } from 'date-fns';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 import { Text } from '../../components/AppText';
-import BookingChip from '../../components/BookingChip';
 import DayView from '../../components/DayView';
 import EmptyState from '../../components/EmptyState';
+import PageHint from '../../components/PageHint';
+import { TREATMENT_COLOR, VisitChips } from '../../components/StatusChip';
 import ListRow from '../../components/ListRow';
 import LoadError from '../../components/LoadError';
 import PressableScale from '../../components/PressableScale';
@@ -16,11 +17,12 @@ import TimeBadge from '../../components/TimeBadge';
 import { Heading } from '../../components/Typography';
 import { haptic } from '../../lib/motion';
 import { TTD } from '../../lib/money';
+import { T, TREATMENT } from '../../lib/statuses';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, hours, radius, shadow, space } from '../../lib/theme';
 import type { AppointmentBalance } from '../../lib/types';
+import QuickStatusRow from '../../components/QuickStatusRow';
 
-const COLOR = { booked: colors.primary, completed: colors.success, cancelled: colors.neutral, no_show: colors.neutral } as const;
 const dayKey = (iso: string) => format(new Date(iso), 'yyyy-MM-dd');
 
 export default function CalendarTab() {
@@ -54,7 +56,7 @@ export default function CalendarTab() {
     for (const a of appts) {
       const k = dayKey(a.starts_at);
       m[k] ??= { dots: [] };
-      if (m[k].dots.length < 3) m[k].dots.push({ key: a.id, color: COLOR[a.status], selectedDotColor: colors.textOnPrimary });
+      if (m[k].dots.length < 3) m[k].dots.push({ key: a.id, color: TREATMENT_COLOR[a.status], selectedDotColor: colors.textOnPrimary });
     }
     m[selected] = { ...(m[selected] ?? { dots: [] }), selected: true, selectedColor: colors.primary };
     return m;
@@ -80,6 +82,9 @@ export default function CalendarTab() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={s.top}>
+        <PageHint page="calendar" text={mode === 'month'
+          ? 'Tap a day to see its bookings. Swipe a booking left to set it Done or No-show, or press and hold for all statuses.'
+          : 'Tap a free (green) gap to book it. Tap a booking to open it and change its status.'} />
         <Segmented value={mode} onChange={setMode}
           options={[{ value: 'month', label: 'Month' }, { value: 'day', label: 'Day by hour' }]} />
       </View>
@@ -127,9 +132,9 @@ export default function CalendarTab() {
                   }} />
               </View>
               <View style={s.legend}>
-                <Legend color={colors.primary} label="Booked" />
-                <Legend color={colors.success} label="Done" />
-                <Legend color={colors.neutral} label="Cancelled / no-show" />
+                <Legend color={TREATMENT_COLOR.booked} label={TREATMENT.booked.label} />
+                <Legend color={TREATMENT_COLOR.completed} label={TREATMENT.completed.label} />
+                <Legend color={TREATMENT_COLOR.cancelled} label={`${TREATMENT.cancelled.label} / ${TREATMENT.no_show.label}`} />
                 <Legend color={colors.closedDay} label="Closed" />
               </View>
               {loadError && <LoadError onRetry={load} />}
@@ -144,11 +149,13 @@ export default function CalendarTab() {
               actionLabel="Book this day" onAction={() => router.push(`/appointment/new?date=${selected}`)} />
           )}
           renderItem={({ item: a }) => (
+            <QuickStatusRow a={a} onChanged={load}>
             <ListRow title={a.client_name} subtitle={[a.service_name, Number(a.price) > 0 && TTD(Number(a.price)), a.notes?.startsWith('[Website]') && 'Booked online, tap for their notes'].filter(Boolean).join(' · ')}
               left={<TimeBadge date={new Date(a.starts_at)} />}
-              right={<BookingChip a={a} />}
-              accent={COLOR[a.status]}
+              status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
+              accent={TREATMENT_COLOR[a.status]}
               onPress={() => router.push(`/appointment/${a.id}`)} />
+            </QuickStatusRow>
           )} />
       )}
 

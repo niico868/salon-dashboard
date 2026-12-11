@@ -1,5 +1,6 @@
 import { addDays, addMonths, addWeeks, eachDayOfInterval, format, startOfDay, startOfMonth, startOfWeek, subDays } from 'date-fns';
 import { supabase } from './supabase';
+import { BILLABLE_TREATMENT, P } from './statuses';
 import type { AppointmentBalance } from './types';
 
 export type Period = 'day' | 'week' | 'month';
@@ -20,9 +21,9 @@ const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
 export async function salesBetween(from: Date, to: Date) {
   const [pays, appts] = await Promise.all([
     supabase.from('payments').select('amount, method, paid_at, appointment_id')
-      .eq('status', 'paid').gte('paid_at', from.toISOString()).lt('paid_at', to.toISOString()),
+      .eq('status', P.paid).gte('paid_at', from.toISOString()).lt('paid_at', to.toISOString()),
     supabase.from('appointment_balances').select('*')
-      .in('status', ['booked', 'completed'])
+      .in('status', BILLABLE_TREATMENT)
       .gte('starts_at', from.toISOString()).lt('starts_at', to.toISOString()),
   ]);
   // Fail loudly: silently returning zeros would look like real sales figures

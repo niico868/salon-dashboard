@@ -5,6 +5,7 @@ import { Alert, Platform } from 'react-native';
 import { TTD } from './money';
 import { supabase } from './supabase';
 import type { AppointmentBalance, Client, Payment } from './types';
+import { P, T, TREATMENT } from './statuses';
 
 // Printed at the top of every invoice: change these to the salon's real details
 const SALON = { name: 'Your Salon', address: 'Street, Town, Trinidad', phone: '868 000 0000', email: '' };
@@ -50,11 +51,11 @@ const billTo = (c: Pick<Client, 'full_name' | 'phone' | 'email'>) =>
   `<div><b>Bill to</b><br>${esc(c.full_name)}${c.phone ? `<br>${esc(c.phone)}` : ''}${c.email ? `<br>${esc(c.email)}` : ''}</div>`;
 
 export function appointmentInvoiceHtml(a: AppointmentBalance, client: Client, payments: Payment[]) {
-  const paid = payments.filter((p) => p.status === 'paid');
+  const paid = payments.filter((p) => p.status === P.paid);
   const balance = Math.max(0, Number(a.balance));
   return page(`Invoice ${invoiceNumber(a)} - ${a.client_name}`, `
     ${header('INVOICE', invoiceNumber(a))}
-    <div class="cols">${billTo(client)}<div class="r"><b>Appointment</b><br>${when(a.starts_at)}<br>Status: ${esc(a.status)}</div></div>
+    <div class="cols">${billTo(client)}<div class="r"><b>Appointment</b><br>${when(a.starts_at)}<br>Status: ${esc(TREATMENT[a.status]?.label ?? a.status)}</div></div>
     <table><tr><th>Service</th><th class="r">Amount</th></tr>
       <tr><td>${esc(a.service_name)}${a.notes ? `<br><span class="muted">${esc(a.notes)}</span>` : ''}</td><td class="r">${money(a.price)}</td></tr>
     </table>
@@ -69,7 +70,7 @@ export function appointmentInvoiceHtml(a: AppointmentBalance, client: Client, pa
 }
 
 export function clientStatementHtml(client: Client, visits: AppointmentBalance[]) {
-  const rows = visits.filter((v) => v.status !== 'cancelled')
+  const rows = visits.filter((v) => v.status !== T.cancelled)
     .sort((x, y) => x.starts_at.localeCompare(y.starts_at));
   const total = rows.reduce((t, v) => t + Number(v.price), 0);
   const paid = rows.reduce((t, v) => t + Number(v.paid), 0);
@@ -79,7 +80,7 @@ export function clientStatementHtml(client: Client, visits: AppointmentBalance[]
     <div class="cols">${billTo(client)}<div class="r"><b>${rows.length} visit${rows.length === 1 ? '' : 's'}</b></div></div>
     <table><tr><th>Date</th><th>Invoice</th><th>Service</th><th class="r">Price</th><th class="r">Paid</th><th class="r">Balance</th></tr>
       ${rows.map((v) => `<tr><td>${format(new Date(v.starts_at), 'd MMM yyyy')}</td><td>${invoiceNumber(v)}</td>
-        <td>${esc(v.service_name)}${v.status === 'no_show' ? ' <span class="muted">(no-show)</span>' : ''}</td>
+        <td>${esc(v.service_name)}${v.status === T.noShow ? ` <span class="muted">(${TREATMENT.no_show.label})</span>` : ''}</td>
         <td class="r">${money(v.price)}</td><td class="r">${money(v.paid)}</td>
         <td class="r">${Number(v.balance) > 0 ? money(v.balance) : '-'}</td></tr>`).join('')}
     </table>

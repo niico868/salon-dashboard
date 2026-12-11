@@ -21,6 +21,7 @@ import { scheduleAppointmentReminder } from '../../lib/notifications';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space, touch } from '../../lib/theme';
 import type { Client, Service } from '../../lib/types';
+import PageHint from '../../components/PageHint';
 
 const length = (m: number) => (m >= 60 ? `${Math.floor(m / 60)} hr${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`);
 
@@ -134,6 +135,7 @@ export default function BookAppointment() {
         <Button title="Book appointment" icon="checkmark-circle" size="lg" loading={saving} onPress={save} />
       </View>
     }>
+      <PageHint page="appointment-new" text="Pick the client, the service, then a time. It saves as Awaiting and the client gets reminders." />
       {loadError && <LoadError onRetry={load} />}
 
       <Step n={1} title="Who is it for?" done={!!client}>

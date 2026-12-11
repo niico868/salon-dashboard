@@ -10,7 +10,6 @@ import AnimatedNumber from '../../components/AnimatedNumber';
 import AnswerList from '../../components/AnswerList';
 import { Text } from '../../components/AppText';
 import Avatar from '../../components/Avatar';
-import BookingChip from '../../components/BookingChip';
 import Button from '../../components/Button';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
@@ -21,13 +20,15 @@ import LoadError from '../../components/LoadError';
 import Screen from '../../components/Screen';
 import SectionHeader from '../../components/SectionHeader';
 import { SkeletonList } from '../../components/Skeleton';
-import StatusChip from '../../components/StatusChip';
+import PageHint from '../../components/PageHint';
+import StatusChip, { TREATMENT_COLOR, VisitChips } from '../../components/StatusChip';
 import StickySectionBar, { BarSection } from '../../components/StickySectionBar';
 import TimeBadge from '../../components/TimeBadge';
 import { useToast } from '../../components/Toast';
 import ToneRow from '../../components/ToneRow';
 import { Body, Label, Small } from '../../components/Typography';
 import { answersToText, parseAnswers } from '../../lib/answers';
+import { BILLABLE_TREATMENT, T } from '../../lib/statuses';
 import { Birthday, birthdayMessage, birthdaysWithin } from '../../lib/birthdays';
 import { TTD } from '../../lib/money';
 import { waLink } from '../../lib/phone';
@@ -35,6 +36,7 @@ import { rangeFor, Sales, salesBetween } from '../../lib/sales';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, space } from '../../lib/theme';
 import type { AppointmentBalance, Client, Enquiry } from '../../lib/types';
+import QuickStatusRow from '../../components/QuickStatusRow';
 
 // Website messages are big cards. Show the newest few so today's bookings stay near the top.
 const ENQUIRIES_SHOWN = 3;
@@ -100,15 +102,15 @@ export default function Dashboard() {
       const [t, wk, list, next, fu, bd, open, owing] = await Promise.all([
         salesBetween(d.from, d.to),
         salesBetween(w.from, w.to),
-        supabase.from('appointment_balances').select('*').neq('status', 'cancelled')
+        supabase.from('appointment_balances').select('*').neq('status', T.cancelled)
           .gte('starts_at', d.from.toISOString()).lt('starts_at', d.to.toISOString()).order('starts_at'),
-        supabase.from('appointment_balances').select('*').eq('status', 'booked')
+        supabase.from('appointment_balances').select('*').eq('status', T.awaiting)
           .gte('starts_at', d.to.toISOString()).lt('starts_at', addDays(d.to, 7).toISOString()).order('starts_at').limit(UPCOMING_SHOWN),
         supabase.from('clients').select('*').not('follow_up_date', 'is', null)
           .lte('follow_up_date', format(addDays(now, 7), 'yyyy-MM-dd')).order('follow_up_date'),
         supabase.from('clients').select('*').not('birthday', 'is', null),
-        supabase.from('appointment_balances').select('id').eq('status', 'booked').lt('ends_at', now.toISOString()),
-        supabase.from('appointment_balances').select('balance').in('status', ['booked', 'completed'])
+        supabase.from('appointment_balances').select('id').eq('status', T.awaiting).lt('ends_at', now.toISOString()),
+        supabase.from('appointment_balances').select('balance').in('status', BILLABLE_TREATMENT)
           .gt('balance', 0).lt('starts_at', now.toISOString()),
       ]);
       const queryError = list.error ?? next.error ?? fu.error ?? bd.error ?? open.error ?? owing.error;
@@ -174,7 +176,7 @@ export default function Dashboard() {
   }));
 
   const stillToCollect = today?.potential ?? 0;
-  const activeToday = todayList.filter((a) => a.status !== 'no_show');
+  const activeToday = todayList.filter((a) => a.status !== T.noShow);
   const needPrice = activeToday.filter((a) => Number(a.price) <= 0).length;
   const summary = !loaded ? undefined
     : activeToday.length === 0 ? 'No bookings today.'
@@ -238,6 +240,10 @@ export default function Dashboard() {
       <View onLayout={(e) => { greetingBottom.current = e.nativeEvent.layout.y + e.nativeEvent.layout.height; }}>
         <GreetingHeader summary={summary} shine={view.atTop} />
       </View>
+      <PageHint page="home" text={
+        openVisits > 0 ? `${openVisits} past visit${openVisits === 1 ? ' is' : 's are'} still Awaiting. Close them out under Attention so emails and Sales stay right.`
+        : (enquiries?.length ?? 0) > 0 ? 'New website messages are under Attention. Reply, then tap Handled.'
+        : 'Start here each day: today\'s bookings, money still Unpaid and anything that needs you.'} />
 
       <View style={s.quick}>
         <Button title="New booking" icon="add-circle" size="lg" style={{ flex: 1, paddingHorizontal: 10 }}
@@ -258,7 +264,7 @@ export default function Dashboard() {
           <>
 
           {openVisits > 0 && (
-            <ListRow title={`${openVisits} past visit${openVisits === 1 ? '' : 's'} to close out`} subtitle="Mark each one done or not shown up"
+            <ListRow title={`${openVisits} past visit${openVisits === 1 ? '' : 's'} to close out`} subtitle="Still Awaiting. Set each one to Done or No-show"
               left={<View style={s.cake}><Ionicons name="checkbox-outline" size={22} color={colors.primary} /></View>}
               onPress={() => router.push('/visits?view=open')} />
           )}
@@ -358,11 +364,14 @@ export default function Dashboard() {
             </Card>
           ) : todayList.map((a, i) => (
             <FadeInView key={a.id} index={i}>
-              <ListRow title={a.client_name} subtitle={a.service_name}
-                left={<TimeBadge date={new Date(a.starts_at)} />}
-                right={<BookingChip a={a} />}
-                accent={a.status === 'completed' ? colors.success : undefined}
-                onPress={() => router.push(`/appointment/${a.id}`)} />
+              <QuickStatusRow a={a} onChanged={load}>
+                <ListRow title={a.client_name}
+                  subtitle={a.service_name}
+                  left={<TimeBadge date={new Date(a.starts_at)} />}
+                  status={<VisitChips a={a} late={a.status === T.awaiting && isPast(new Date(a.ends_at))} />}
+                  accent={a.status === T.awaiting ? undefined : TREATMENT_COLOR[a.status]}
+                  onPress={() => router.push(`/appointment/${a.id}`)} />
+              </QuickStatusRow>
             </FadeInView>
           ))}
 
@@ -389,6 +398,7 @@ export default function Dashboard() {
             ? <Body style={{ color: colors.textMuted }}>Nothing booked for the next 7 days.</Body>
             : upcoming.map((a) => (
               <ListRow key={a.id} title={a.client_name} subtitle={`${format(new Date(a.starts_at), 'EEEE d MMM')} · ${a.service_name}`}
+                status={<VisitChips a={a} />}
                 left={<TimeBadge date={new Date(a.starts_at)} showDay />}
                 onPress={() => router.push(`/appointment/${a.id}`)} />
             ))}

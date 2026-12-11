@@ -18,6 +18,7 @@ import { useToast } from '../components/Toast';
 import { Heading, Small } from '../components/Typography';
 import { supabase } from '../lib/supabase';
 import { colors, fonts, radius, space } from '../lib/theme';
+import PageHint from '../components/PageHint';
 
 type EmailInfo = { kind: EmailKind; label: string; when: string };
 
@@ -50,6 +51,7 @@ type Form = {
   discount: string;
   words: Record<EmailKind, Wording>;
   aftercare: Record<string, string>;
+  review: string;
 };
 
 const KINDS = Object.keys(DEFAULT_WORDING) as EmailKind[];
@@ -61,6 +63,7 @@ function toForm(s: EmailSettings): Form {
     discount: String(s.birthday_discount),
     words: Object.fromEntries(KINDS.map((k) => [k, wordingFor(k, s.wording)])) as Form['words'],
     aftercare: Object.fromEntries(AFTERCARE.map((a) => [a.title, s.aftercare[a.title] ?? a.points.join('\n')])),
+    review: s.review_url ?? '',
   };
 }
 
@@ -92,6 +95,7 @@ export default function EmailMarketing() {
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState<string | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [hasReviewColumn, setHasReviewColumn] = useState(true); // false until review-link.sql has been run
 
   const load = useCallback(() => supabase.from('email_settings').select('*').maybeSingle().then(({ data, error }) => {
     if (error) {
@@ -101,6 +105,7 @@ export default function EmailMarketing() {
       return;
     }
     setLoadError(false); setNeedsSetup(false);
+    setHasReviewColumn(!data || 'review_url' in data);
     const next = toForm({ ...DEFAULT_SETTINGS, ...(data ?? {}) });
     setForm(next); setSavedAs(JSON.stringify(next));
   }), []);
@@ -142,6 +147,8 @@ export default function EmailMarketing() {
     const found: Record<string, string> = {};
     const discount = validDiscount(form.discount);
     if (discount === null) found.discount = 'Type a whole number from 1 to 100, for example 10.';
+    const review = form.review.trim();
+    if (review && !/^https:\/\/\S+$/i.test(review)) found.review = 'Paste the whole link, starting with https://';
     let firstBad: string | null = null;
     for (const k of KINDS) {
       for (const key of ['subject', 'body'] as const) {
@@ -165,6 +172,7 @@ export default function EmailMarketing() {
     const { error } = await supabase.from('email_settings').upsert({
       owner_id: auth.user.id, paused: form.paused, off_kinds: form.off, birthday_discount: discount,
       wording: savedWording(form.words), aftercare, updated_at: new Date().toISOString(),
+      ...(hasReviewColumn ? { review_url: review || null } : {}),
     });
     setSaving(false);
     if (error) return Alert.alert('Save failed', error.message);
@@ -221,6 +229,7 @@ export default function EmailMarketing() {
     <Screen onRefresh={dirty ? undefined : async () => { await load(); }} footer={
       <Button title="Save changes" icon="checkmark-circle" size="lg" loading={saving} disabled={!dirty} onPress={save} />
     }>
+      <PageHint page="email-marketing" text="Emails send themselves, based on each visit's status and date. Edit the wording here, then tap Save." />
       <Card tone={form.paused ? 'soft' : 'plain'}>
         <View style={s.head}>
           <View style={{ flex: 1, gap: 2 }}>
@@ -243,6 +252,18 @@ export default function EmailMarketing() {
       <Text style={s.section}>After the visit</Text>
       <Small>Sent to every client with an email address, unless they unsubscribed.</Small>
       {AFTER.map(row)}
+
+      <Card>
+        <Text style={s.label}>Ask for a Google review</Text>
+        <Small>{'A client\'s first aftercare email ends with a "Leave us a review" button. Leave this empty to never ask.'}</Small>
+        {hasReviewColumn ? (
+          <Field label="Your Google review link" autoCapitalize="none" keyboardType="url" value={form.review}
+            placeholder="https://g.page/r/..." onChangeText={(review) => change({ review })} error={errors.review}
+            hint="Google Business Profile -> Ask for reviews -> copy the link." />
+        ) : (
+          <Small>Not switched on yet: run supabase/sql/review-link.sql in Supabase first.</Small>
+        )}
+      </Card>
 
       <Text style={s.section}>Offers</Text>
       <Small>Only for clients who agreed to offers. You can see this on their profile.</Small>

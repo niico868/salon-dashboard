@@ -10,14 +10,17 @@ import Logo from '../../components/Logo';
 import PasscodePrompt from '../../components/PasscodePrompt';
 import PressableScale from '../../components/PressableScale';
 import Screen from '../../components/Screen';
-import StatusChip from '../../components/StatusChip';
+import StatusChip, { PaymentChip, TreatmentChip } from '../../components/StatusChip';
 import { useToast } from '../../components/Toast';
 import { Small } from '../../components/Typography';
+import { resetHints } from '../../lib/hints';
 import { haptic } from '../../lib/motion';
+import { PAYMENT, PAYMENT_STATUSES, TREATMENT, TREATMENT_STATUSES } from '../../lib/statuses';
 import { clearPasscode } from '../../lib/passcode';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, shadow, space } from '../../lib/theme';
 import { disablePush, enablePush, getPushState, type PushState } from '../../lib/webPush';
+import PageHint from '../../components/PageHint';
 
 const ALERT_TEXT: Record<PushState, string> = {
   on: 'On for this phone. You\'ll get an alert for each new website booking or message.',
@@ -74,6 +77,7 @@ export default function More() {
 
   return (
     <Screen>
+      <PageHint page="more" text="Your settings: services and prices, automatic emails, booking alerts and your login." />
       <Row icon="pricetags-outline" label="Service menu and prices" hint="See or change what you offer"
         onPress={() => router.push('/services')} />
       <Row icon="mail-outline" label="Email marketing" hint="Offers, reminders, aftercare and their words"
@@ -84,7 +88,7 @@ export default function More() {
           <View style={s.iconCircle}><Ionicons name="notifications-outline" size={22} color={colors.primary} /></View>
           <Text style={[s.label, { flex: 1 }]}>New booking alerts</Text>
           {push === null ? <ActivityIndicator color={colors.primary} />
-            : <StatusChip status={push === 'on' ? 'paid' : 'cancelled'} label={push === 'on' ? 'On' : 'Off'} />}
+            : <StatusChip status={push === 'on' ? 'on' : 'off'} />}
         </View>
         {push && <Small>{ALERT_TEXT[push]}</Small>}
         {canToggle && (
@@ -94,6 +98,18 @@ export default function More() {
         )}
       </Card>
 
+      <Card>
+        <Text style={s.label}>What the statuses mean</Text>
+        {TREATMENT_STATUSES.map((t) => (
+          <View key={t} style={s.legendRow}><TreatmentChip status={t} /><Small style={{ flex: 1 }}>{TREATMENT[t].means} {TREATMENT[t].emails}</Small></View>
+        ))}
+        {PAYMENT_STATUSES.map((p) => (
+          <View key={p} style={s.legendRow}><PaymentChip status={p} /><Small style={{ flex: 1 }}>{PAYMENT[p].means}</Small></View>
+        ))}
+      </Card>
+
+      <Row icon="bulb-outline" label="Show page tips again" hint="Bring back the short tip at the top of each page"
+        onPress={async () => { await resetHints(); toast.show('Page tips are back on every page'); }} />
       <Row icon="key-outline" label="Change passcode" hint="The code that protects your prices" onPress={() => setChanging(true)} />
       <Row icon="lock-closed-outline" label="Change password" hint="The password you log in with" onPress={() => setChangingPassword(true)} />
       <Row icon="log-out-outline" label="Log out" danger onPress={() => Alert.alert('Log out?', 'You will need your email and password to get back in.', [
@@ -129,5 +145,6 @@ const s = StyleSheet.create({
   iconCircle: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.blush, alignItems: 'center', justifyContent: 'center' },
   label: { fontFamily: fonts.bodyBold, fontSize: 17 },
   alertHead: { flexDirection: 'row', alignItems: 'center', gap: space.md },
+  legendRow: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   footer: { alignItems: 'center', gap: space.xs, marginTop: space.xl, opacity: 0.85 },
 });

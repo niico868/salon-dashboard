@@ -1,39 +1,86 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { TTD } from '../lib/money';
+import { BILLABLE_TREATMENT, PAYMENT, T, toPaymentStatus, TREATMENT, visitPaymentStatus, type PaymentStatus, type Tone, type TreatmentStatus } from '../lib/statuses';
 import { colors, fonts, radius } from '../lib/theme';
 
 // Small coloured pills with fixed meanings, used on lists, the calendar and appointment screens.
-// <StatusChip status="booked" />   <StatusChip status="owes" label="Owes TT$200.00" />
-export type ChipStatus = 'booked' | 'completed' | 'cancelled' | 'no_show' | 'paid' | 'owes' | 'pending' | 'overdue' | 'due' | 'website' | 'price_needed';
+// Treatment and payment words come from src/lib/statuses.ts, so every screen says the same thing.
+//   <TreatmentChip status="booked" />          -> Awaiting
+//   <PaymentChip status="unpaid" />            -> Unpaid
+//   <VisitPaymentChip a={visit} />             -> Paid / Unpaid · TT$200.00 / Cancelled
+//   <StatusChip status="website" label="New" /> for anything else
 
-const LOOK: Record<ChipStatus, { label: string; fg: string; bg: string }> = {
-  booked:    { label: 'Upcoming',    fg: colors.primary, bg: colors.blush },
-  completed: { label: 'Done',      fg: colors.success, bg: colors.successBg },
-  paid:      { label: 'Paid',      fg: colors.success, bg: colors.successBg },
-  owes:      { label: 'Owes',      fg: colors.warning, bg: colors.warningBg },
-  pending:   { label: 'Pending',   fg: colors.warning, bg: colors.warningBg },
-  due:       { label: 'Due',       fg: colors.warning, bg: colors.warningBg },
-  overdue:   { label: 'Overdue',   fg: colors.danger,  bg: colors.dangerBg },
-  no_show:   { label: 'No-show',   fg: colors.danger,  bg: colors.dangerBg },
-  cancelled: { label: 'Cancelled', fg: colors.neutral, bg: colors.neutralBg },
-  price_needed: { label: 'Price needed', fg: colors.warning, bg: colors.warningBg },
-  website:   { label: 'Website',   fg: colors.primary, bg: colors.blush },
+const TONE: Record<Tone, { fg: string; bg: string }> = {
+  brand:   { fg: colors.primary, bg: colors.blush },
+  success: { fg: colors.success, bg: colors.successBg },
+  warning: { fg: colors.warning, bg: colors.warningBg },
+  danger:  { fg: colors.danger,  bg: colors.dangerBg },
+  neutral: { fg: colors.neutral, bg: colors.neutralBg },
 };
 
-// Plain words for a booking's status, for screen-reader labels
-export const STATUS_WORD: Record<string, string> = {
-  booked: 'upcoming', completed: 'done', cancelled: 'cancelled', no_show: 'no-show',
+/** The colour for a treatment status, for calendar dots and the line down the side of a row. */
+export const TREATMENT_COLOR: Record<TreatmentStatus, string> = {
+  booked: colors.primary, completed: colors.success, no_show: colors.neutral, cancelled: colors.neutral,
 };
+
+// Other chips that are not treatment or payment statuses
+export type ChipStatus = 'overdue' | 'due' | 'website' | 'on' | 'off' | 'hidden';
+const OTHER: Record<ChipStatus, { label: string; tone: Tone }> = {
+  overdue: { label: 'Overdue', tone: 'danger' },
+  due:     { label: 'Due',     tone: 'warning' },
+  website: { label: 'Website', tone: 'brand' },
+  on:      { label: 'On',      tone: 'success' },
+  off:     { label: 'Off',     tone: 'neutral' },
+  hidden:  { label: 'Hidden',  tone: 'neutral' },
+};
+
+export function Chip({ label, tone, small }: { label: string; tone: Tone; small?: boolean }) {
+  const t = TONE[tone];
+  return (
+    <View style={[s.chip, small && s.chipSmall, { backgroundColor: t.bg }]}>
+      <Text style={[s.text, small && s.textSmall, { color: t.fg }]}>{label}</Text>
+    </View>
+  );
+}
 
 export default function StatusChip({ status, label }: { status: ChipStatus; label?: string }) {
-  const look = LOOK[status] ?? LOOK.booked;
+  const o = OTHER[status];
+  return <Chip label={label ?? o.label} tone={o.tone} />;
+}
+
+/** Awaiting / Done / No-show / Cancelled. `late` marks an Awaiting visit whose time has passed. */
+export function TreatmentChip({ status, late, small }: { status: TreatmentStatus; late?: boolean; small?: boolean }) {
+  const t = TREATMENT[status] ?? TREATMENT.booked;
+  return <Chip label={t.label} tone={late && status === T.awaiting ? 'warning' : t.tone} small={small} />;
+}
+
+export function PaymentChip({ status, label, small }: { status: PaymentStatus | string; label?: string; small?: boolean }) {
+  const p = PAYMENT[toPaymentStatus(status)];
+  return <Chip label={label ?? p.label} tone={p.tone} small={small} />;
+}
+
+/** The payment status of a whole visit. Unpaid visits show what is still owed. */
+type VisitMoney = { status: string; price: number | string; balance: number | string; paid: number | string };
+export function VisitPaymentChip({ a, small }: { a: VisitMoney; small?: boolean }) {
+  const st = visitPaymentStatus(a);
+  if (st !== 'unpaid') return <PaymentChip status={st} small={small} />;
+  const extra = Number(a.price) <= 0 ? 'no price' : TTD(Number(a.balance));
+  return <PaymentChip status="unpaid" label={`${PAYMENT.unpaid.label} · ${extra}`} small={small} />;
+}
+
+/** Both statuses of a visit, side by side, to sit next to the client's name in a list. */
+export function VisitChips({ a, late }: { a: VisitMoney & { status: TreatmentStatus }; late?: boolean }) {
   return (
-    <View style={[s.chip, { backgroundColor: look.bg }]}>
-      <Text style={[s.text, { color: look.fg }]}>{label ?? look.label}</Text>
-    </View>
+    <>
+      <TreatmentChip status={a.status} late={late} small />
+      {BILLABLE_TREATMENT.includes(a.status) && <VisitPaymentChip a={a} small />}
+    </>
   );
 }
 
 const s = StyleSheet.create({
   chip: { alignSelf: 'flex-start', borderRadius: radius.pill, paddingHorizontal: 12, paddingVertical: 5 },
   text: { fontFamily: fonts.bodyBold, fontSize: 14 },
+  chipSmall: { paddingHorizontal: 9, paddingVertical: 3 },
+  textSmall: { fontSize: 13 },
 });

@@ -3,6 +3,7 @@ import { Alert } from 'react-native';
 import { isOutsideHours, outsideHoursMessage } from './hours';
 import { haptic } from './motion';
 import { supabase } from './supabase';
+import { T } from './statuses';
 
 const ask = (title: string, message: string, confirmLabel: string) => new Promise<boolean>((resolve) => {
   haptic.warning();
@@ -19,7 +20,7 @@ export async function confirmBookingTime(start: Date, end: Date, confirmLabel: s
     && !await ask('Outside opening hours', `${outsideHoursMessage(start, end)} Continue anyway?`, confirmLabel)) return false;
 
   let query = supabase.from('appointments').select('id, service_name, starts_at')
-    .eq('status', 'booked').lt('starts_at', end.toISOString()).gt('ends_at', start.toISOString());
+    .eq('status', T.awaiting).lt('starts_at', end.toISOString()).gt('ends_at', start.toISOString());
   if (excludeId) query = query.neq('id', excludeId);
   const { data: clash, error } = await query;
   if (error) { Alert.alert("Couldn't check for overlaps", error.message); return false; }

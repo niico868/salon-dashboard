@@ -6,6 +6,7 @@ import { DEFAULT_SETTINGS, fillIn, wordingFor, type EmailSettings } from './word
 export type EmailData = {
   firstName: string; serviceName?: string; startsAt?: string; movedFrom?: string;
   bookingUrl: string; unsubscribeUrl: string; salonPhone: string;
+  firstAftercare?: boolean; // only a client's first aftercare email asks for a review
 };
 export type Email = { subject: string; html: string; text: string };
 
@@ -15,7 +16,7 @@ const when = (iso: string) => new Intl.DateTimeFormat('en-US', {
   timeZone: TIME_ZONE, weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit',
 }).format(new Date(iso));
 
-type Block = { p: string } | { list: string[]; heading?: string } | { button: string };
+type Block = { p: string } | { list: string[]; heading?: string } | { button: string; url?: string };
 
 const BUTTONS: Partial<Record<Kind, string>> = {
   cancelled: 'Book a new time', rebook_1m: 'Book my next session', rebook_2m: 'Book a visit', birthday: 'Treat myself',
@@ -37,6 +38,11 @@ function content(kind: Kind, d: EmailData, settings: EmailSettings): { subject: 
     if (specific) blocks.push({ heading: `${specific.title} aftercare`, list: specific.points });
     blocks.push({ heading: 'General care', list: GENERAL_AFTERCARE });
     blocks.push({ p: 'Questions at any time? Just reply to this email.' });
+    const review = settings.review_url?.trim();
+    if (d.firstAftercare && review && /^https:\/\//i.test(review)) {
+      blocks.push({ p: 'Loved your visit? A short Google review helps other women find us, and means the world to our small team.' });
+      blocks.push({ button: 'Leave us a review', url: review });
+    }
   }
   const button = BUTTONS[kind];
   if (button) blocks.push({ button });
@@ -51,7 +57,7 @@ export function renderEmail(kind: Kind, d: EmailData, settings: EmailSettings = 
 
   const html = blocks.map((b) => {
     if ('p' in b) return `<p style="margin:0 0 16px;font-size:16px;line-height:1.6;color:${INK}">${esc(b.p)}</p>`;
-    if ('button' in b) return `<p style="margin:8px 0 24px"><a href="${esc(d.bookingUrl)}" style="display:inline-block;background:${ROSE};color:#ffffff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:8px">${esc(b.button)}</a></p>`;
+    if ('button' in b) return `<p style="margin:8px 0 24px"><a href="${esc(b.url ?? d.bookingUrl)}" style="display:inline-block;background:${ROSE};color:#ffffff;text-decoration:none;font-weight:600;padding:14px 24px;border-radius:8px">${esc(b.button)}</a></p>`;
     return `${b.heading ? `<p style="margin:8px 0 8px;font-family:Georgia,serif;font-size:17px;color:${INK}">${esc(b.heading)}</p>` : ''}<ul style="margin:0 0 16px;padding-left:20px;color:${INK};font-size:16px;line-height:1.6">${b.list.map((i) => `<li style="margin-bottom:6px">${esc(i)}</li>`).join('')}</ul>`;
   }).join('');
 
@@ -68,7 +74,7 @@ export function renderEmail(kind: Kind, d: EmailData, settings: EmailSettings = 
 </table></td></tr></table></body></html>`;
 
   const text = [
-    ...blocks.map((b) => 'p' in b ? b.p : 'button' in b ? `${b.button}: ${d.bookingUrl}`
+    ...blocks.map((b) => 'p' in b ? b.p : 'button' in b ? `${b.button}: ${b.url ?? d.bookingUrl}`
       : `${b.heading ? b.heading + '\n' : ''}${b.list.map((i) => `- ${i}`).join('\n')}`),
     'With love,\nThe Melt Aways team',
     signature,

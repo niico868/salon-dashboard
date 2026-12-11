@@ -8,6 +8,7 @@ import { type Busy, openDaysFrom, slotIsTaken, slotsForDay } from '../lib/hours'
 import { haptic } from '../lib/motion';
 import { supabase } from '../lib/supabase';
 import { colors, fonts, radius, space, touch } from '../lib/theme';
+import { T } from '../lib/statuses';
 
 // avoidTaken: move off a time that's already booked, so a new booking always starts on a free time.
 type Props = { value: Date; onChange: (d: Date) => void; durationMin: number; excludeId?: string; avoidTaken?: boolean };
@@ -23,7 +24,7 @@ export default function TimeSlotPicker({ value, onChange, durationMin, excludeId
     const dayStart = new Date(`${dayKey}T00:00`);
     const dayEnd = new Date(`${dayKey}T23:59:59`);
     let current = true;
-    let query = supabase.from('appointments').select('starts_at, ends_at').eq('status', 'booked')
+    let query = supabase.from('appointments').select('starts_at, ends_at').eq('status', T.awaiting)
       .lt('starts_at', dayEnd.toISOString()).gt('ends_at', dayStart.toISOString());
     if (excludeId) query = query.neq('id', excludeId);
     // If this can't load, every time shows as free and the check on saving still warns about overlaps
