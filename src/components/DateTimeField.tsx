@@ -8,21 +8,44 @@ import { colors, fonts, radius, touch } from '../lib/theme';
 
 type Props = { value: Date; onChange: (d: Date) => void };
 
+// Every 15 minutes of the day, as minutes after midnight
+const TIMES = Array.from({ length: 96 }, (_, i) => i * 15);
+const label12 = (m: number) => format(new Date(2000, 0, 1, Math.floor(m / 60), m % 60), 'h:mm a');
+
 // Pick a date and time. Shows the choice in plain words, e.g. "Tue 28 Oct 2026, 2:30 PM".
 export default function DateTimeField({ value, onChange }: Props) {
   if (Platform.OS === 'web') {
+    // The browser's own date-and-time box shows 24-hour time on many phones, so the time is our own list
+    // in 12-hour form (2:30 PM), every 15 minutes. The date box only shows a date.
+    const mins = value.getHours() * 60 + Math.round(value.getMinutes() / 15) * 15;
+    const box = { flex: 1, border: 'none', outline: 'none', fontSize: 17, fontFamily: fonts.body,
+      color: colors.text, backgroundColor: 'transparent', minHeight: 40, minWidth: 0 };
     return (
       <View style={s.box}>
         <Ionicons name="calendar-outline" size={20} color={colors.textSoft} />
         {createElement('input', {
-          type: 'datetime-local',
-          step: 900,
-          value: format(value, "yyyy-MM-dd'T'HH:mm"),
-          'aria-label': 'Date and time',
-          onChange: (e: any) => e.target.value && onChange(new Date(e.target.value)),
-          style: { flex: 1, border: 'none', outline: 'none', fontSize: 17, fontFamily: fonts.body,
-            color: colors.text, backgroundColor: 'transparent', minHeight: 40 },
+          type: 'date',
+          value: format(value, 'yyyy-MM-dd'),
+          'aria-label': 'Date',
+          onChange: (e: any) => {
+            if (!e.target.value) return;
+            const d = new Date(e.target.value + 'T00:00');
+            d.setHours(value.getHours(), value.getMinutes(), 0, 0);
+            onChange(d);
+          },
+          style: box,
         })}
+        {createElement('select', {
+          value: String(mins),
+          'aria-label': 'Time',
+          onChange: (e: any) => {
+            const m = Number(e.target.value);
+            const d = new Date(value);
+            d.setHours(Math.floor(m / 60), m % 60, 0, 0);
+            onChange(d);
+          },
+          style: { ...box, flex: 'none', width: 120 },
+        }, TIMES.map((m) => createElement('option', { key: m, value: String(m) }, label12(m))))}
       </View>
     );
   }
