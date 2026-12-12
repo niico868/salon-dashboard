@@ -21,6 +21,7 @@ export const PAGES: Item[] = [
   { href: '/inbox', label: 'Inbox', icon: 'mail-unread-outline', on: 'mail-unread', badge: 'inbox' },
   { href: '/services', label: 'Services', icon: 'sparkles-outline', on: 'sparkles' },
   { href: '/marketing', label: 'Marketing', icon: 'megaphone-outline', on: 'megaphone' },
+  { href: '/activity', label: 'Activity', icon: 'time-outline', on: 'time' },
   { href: '/settings', label: 'Settings', icon: 'settings-outline', on: 'settings' },
 ];
 

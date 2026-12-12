@@ -37,10 +37,13 @@ export default function VisitRow({ a, onChanged, showDay, last }: {
           <Text style={s.clock}>{format(start, 'h:mm')}</Text>
           <Text style={s.ampm}>{format(start, 'a')}</Text>
         </View>
-        <Avatar name={a.client_name} seed={a.client_id} size={40} />
+        <Avatar name={a.client_name} seed={a.client_id} size={40} link />
         <View style={{ flex: 1, gap: 3 }}>
           <View style={s.nameLine}>
-            <Text style={s.name} numberOfLines={1}>{a.client_name}</Text>
+            <Pressable onPress={() => router.push(`/client/${a.client_id}`)} hitSlop={4} style={{ flexShrink: 1 }}
+              accessibilityRole="link" accessibilityLabel={`Open ${a.client_name}'s profile`}>
+              <Text style={s.name} numberOfLines={1}>{a.client_name}</Text>
+            </Pressable>
             {web && <Ionicons name="globe-outline" size={14} color={colors.textMuted} accessibilityLabel="Booked online" />}
           </View>
           <Text style={s.service} numberOfLines={1}>{a.service_name}</Text>

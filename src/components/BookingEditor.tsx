@@ -14,8 +14,9 @@ import { supabase } from '../lib/supabase';
 import { colors, fonts, radius, space, touch } from '../lib/theme';
 import type { AppointmentBalance, Service } from '../lib/types';
 import { T } from '../lib/statuses';
+import { SAFETY_WORD } from '../lib/safetyWord';
 
-const CONFIRM_WORDS = 'MELT AWAYS';
+const CONFIRM_WORDS = SAFETY_WORD;
 
 type Props = { booking: AppointmentBalance; onClose: () => void; onSaved: () => void };
 

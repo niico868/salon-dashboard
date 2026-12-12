@@ -84,7 +84,8 @@ export default function Settings() {
         <Frost />
         <Row icon="chatbubbles-outline" label="Inbox" hint="Website messages and enquiries" onPress={() => router.push('/inbox')} />
         <Row icon="pricetags-outline" label="Services and prices" hint="See or change what you offer" onPress={() => router.push('/services')} />
-        <Row icon="mail-outline" label="Marketing" hint="Offers, reminders, aftercare emails" onPress={() => router.push('/marketing')} last />
+        <Row icon="mail-outline" label="Marketing" hint="Offers, reminders, aftercare emails" onPress={() => router.push('/marketing')} />
+        <Row icon="time-outline" label="Activity" hint="Every change, who made it, and Recently deleted" onPress={() => router.push('/activity')} last />
       </View>
       <Text style={s.group}>App</Text>
 

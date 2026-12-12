@@ -16,6 +16,10 @@ import { haptic } from '../../lib/motion';
 import { supabase } from '../../lib/supabase';
 import { colors, fonts, radius, space } from '../../lib/theme';
 import PageHint from '../../components/PageHint';
+import Segmented from '../../components/Segmented';
+import { avatarById } from '../../lib/avatarLibrary';
+import { avatarColumnsReady, defaultAvatar, reloadAvatars } from '../../lib/avatars';
+import { guessGender, type Gender } from '../../lib/gender';
 
 const blank = { full_name: '', phone: '', email: '', preferences: '', notes: '',
   follow_up_date: '', follow_up_note: '' };
@@ -40,6 +44,10 @@ export default function ClientForm() {
   const [optIn, setOptIn] = useState(false);
   const [emailsOff, setEmailsOff] = useState(false);
   const [hasConsent, setHasConsent] = useState(false); // false until that SQL has been run
+  // Gender only picks the default picture (needs supabase/sql/activity-log.sql)
+  const [gender, setGender] = useState<Gender | 'none'>('none');
+  const [savedGender, setSavedGender] = useState<Gender | null>(null);
+  const [avatarId, setAvatarId] = useState<string | null>(null);
 
   const load = useCallback(() => {
     if (!id) return;
@@ -52,6 +60,7 @@ export default function ClientForm() {
       setHasConsent('marketing_opt_in' in data);
       setOptIn(!!data.marketing_opt_in);
       setEmailsOff(!!data.emails_off);
+      setGender(data.gender ?? 'none'); setSavedGender(data.gender ?? null); setAvatarId(data.avatar_id ?? null);
     });
   }, [id]);
   useEffect(load, [load]);
@@ -69,6 +78,13 @@ export default function ClientForm() {
     row.birthday = born.value;
     // Only send consent once the database has the column, so saving still works before the SQL is run
     if (hasConsent || optIn) row.marketing_opt_in = optIn;
+    const g = gender === 'none' ? null : gender;
+    if (avatarColumnsReady()) {
+      row.gender = g;
+      // Gender changed and the picture doesn't match it any more: give them a matching default
+      const pic = avatarById(avatarId);
+      if (id && g !== savedGender && (!pic || (g && pic.gender !== g))) row.avatar_id = defaultAvatar(id, g, f.full_name);
+    }
     setSaving(true);
     try {
       if (id) {
@@ -79,6 +95,7 @@ export default function ClientForm() {
         if (error) return Alert.alert('Save failed', error.message);
         if (enquiry) await supabase.from('enquiries').update({ client_id: data.id }).eq('id', enquiry);
       }
+      reloadAvatars(); // new clients get their picture here
       toast.show(id ? 'Client updated' : 'Client saved');
       router.back();
     } finally {
@@ -105,6 +122,12 @@ export default function ClientForm() {
         <Field label="Email" autoCapitalize="none" keyboardType="email-address" value={f.email} onChangeText={set('email')}
           placeholder="e.g. keisha@gmail.com" />
         <BirthdayPicker value={birthday} onChange={setBirthday} error={birthdayError} />
+        <Text style={s.consentLabel}>Gender</Text>
+        <Segmented value={gender} onChange={setGender}
+          options={[{ value: 'female', label: 'Female' }, { value: 'male', label: 'Male' }, { value: 'none', label: 'Not set' }]} />
+        <Small>{gender !== 'none' ? 'Picks their default picture. Change the picture any time by tapping it on their profile.'
+          : guessGender(f.full_name) ? `Not set, so their picture is picked from the name ${f.full_name.trim().split(/\s+/)[0]}.`
+          : 'Not set, so they get the plain picture. Tap the picture on their profile to choose one.'}</Small>
       </Card>
 
       <Card>

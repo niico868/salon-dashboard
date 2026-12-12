@@ -5,6 +5,7 @@ import { useCallback, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { BarChart } from 'react-native-gifted-charts';
 import { Text } from '../../components/AppText';
+import Avatar from '../../components/Avatar';
 import Card from '../../components/Card';
 import EmptyState from '../../components/EmptyState';
 import LoadError from '../../components/LoadError';
@@ -146,7 +147,8 @@ export default function MoneyTab() {
                   <Pressable key={p.id} style={s.inv} disabled={!p.appointment_id}
                     onPress={() => p.appointment_id && router.push(`/appointment/${p.appointment_id}`)} accessibilityRole="button"
                     accessibilityLabel={`${p.client_name}, ${TTD(Number(p.amount))} by ${METHOD[p.method] ?? p.method}`}>
-                    <View style={s.paidDot}><Ionicons name="checkmark" size={16} color={colors.success} /></View>
+                    {p.client_id ? <Avatar name={p.client_name ?? 'Client'} seed={p.client_id} size={36} link />
+                      : <View style={s.paidDot}><Ionicons name="checkmark" size={16} color={colors.success} /></View>}
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={s.invName}>{p.client_name}</Text>
                       <Small>{format(new Date(p.paid_at), 'EEE d MMM, h:mm a')} · {METHOD[p.method] ?? p.method}</Small>
@@ -162,6 +164,7 @@ export default function MoneyTab() {
               const paid = Number(a.paid);
               return (
                 <View key={a.id} style={s.inv}>
+                  <Avatar name={a.client_name} seed={a.client_id} size={36} link />
                   <Pressable style={{ flex: 1, gap: 4 }} onPress={() => router.push(`/appointment/${a.id}`)} accessibilityRole="button"
                     accessibilityLabel={`${a.client_name}, ${format(new Date(a.starts_at), 'EEEE d MMMM')}, ${a.service_name}`}>
                     <View style={s.nameLine}>

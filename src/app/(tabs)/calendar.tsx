@@ -18,12 +18,13 @@ import { supabase } from '../../lib/supabase';
 import { colors, fonts, hours, radius, space, WIDE } from '../../lib/theme';
 import { useLoad, useSheets } from '../../lib/sheets';
 import VisitRow from '../../components/VisitRow';
+import AllAppointments from '../../components/AllAppointments';
 import type { AppointmentBalance } from '../../lib/types';
 
 const dayKey = (iso: string) => format(new Date(iso), 'yyyy-MM-dd');
 
 export default function CalendarTab() {
-  const [mode, setMode] = useState<'month' | 'day'>('month');
+  const [mode, setMode] = useState<'month' | 'day' | 'all'>('month');
   const [month, setMonth] = useState(new Date());
   const [selected, setSelected] = useState(format(new Date(), 'yyyy-MM-dd'));
   const [appts, setAppts] = useState<AppointmentBalance[]>([]);
@@ -78,14 +79,20 @@ export default function CalendarTab() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <View style={s.top}>
-        <PageHint page="calendar" text={mode === 'month'
+        <PageHint page="calendar" text={mode === 'all'
+          ? 'Every booking in one list. Use Filters to narrow it down, and Select to mark many as paid, change status or delete.'
+          : mode === 'month'
           ? 'Tap a day to see its bookings. Swipe a booking left to set it Done or No-show, or press and hold for all statuses.'
           : 'Tap a free (green) gap to book it. Tap a booking to open it and change its status.'} />
         <Segmented value={mode} onChange={setMode}
-          options={[{ value: 'month', label: 'Month' }, { value: 'day', label: 'Day by hour' }]} />
+          options={[{ value: 'month', label: 'Month' }, { value: 'day', label: 'Day by hour' }, { value: 'all', label: 'All' }]} />
       </View>
 
-      {mode === 'day' ? (
+      {mode === 'all' ? (
+        <ScrollView contentContainerStyle={[s.list, { maxWidth: 820 }]} keyboardShouldPersistTaps="handled">
+          <AllAppointments />
+        </ScrollView>
+      ) : mode === 'day' ? (
         <View style={{ flex: 1 }}>
           <View style={s.nav}>
             <Pressable onPress={() => goToDay(addDays(selectedDate, -1))} style={s.arrow}
