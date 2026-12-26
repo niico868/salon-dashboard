@@ -31,7 +31,8 @@
 //   REPLY_TO                 default meltawaystt@gmail.com (where the client's replies land)
 //   SPA_ALERT_EMAIL          who gets the new booking / request alerts, comma-separated. Default meltawaystt@gmail.com
 //   SALON_PHONE              shown in the client's confirmation
-//   TEST_RECIPIENT           while set, the client's confirmation goes to this address instead of the client
+//   BOOKING_TEST_RECIPIENT   while set, the client's confirmation goes to this address instead of the client
+//                            (separate from TEST_RECIPIENT, which only holds back the automatic emails)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { EMAIL_RE, sendSubmissionEmails, type MailSettings, type Submission } from './emails.ts';
 
@@ -95,7 +96,7 @@ const MAIL: MailSettings = {
   replyTo: envStr('REPLY_TO', 'meltawaystt@gmail.com'),
   spaTo: envStr('SPA_ALERT_EMAIL', 'meltawaystt@gmail.com').split(',').map((s) => s.trim()).filter((s) => EMAIL_RE.test(s)),
   salonPhone: envStr('SALON_PHONE'),
-  testRecipient: envStr('TEST_RECIPIENT'),
+  testRecipient: envStr('BOOKING_TEST_RECIPIENT'),
 };
 const emailAbout = (s: Submission) => sendSubmissionEmails(RESEND_API_KEY, s, MAIL);
 

@@ -57,7 +57,7 @@ test('spa alert: every answer is its own row, bold label on the left, answer on 
   assert.match(plain.html, />Message:<\/td><td[^>]*>Do you open on Mondays\?<\/td>/);
 });
 
-test('TEST_RECIPIENT redirects only the client copy', () => {
+test('BOOKING_TEST_RECIPIENT redirects only the client copy', () => {
   const m = { ...M, testRecipient: 'tester@example.com' };
   assert.deepEqual(clientEmail(booking, m).to, ['tester@example.com']);
   assert.deepEqual(spaEmail(booking, m).to, ['meltawaystt@gmail.com']);

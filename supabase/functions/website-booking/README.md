@@ -113,7 +113,7 @@ Answers: `201` booked or saved · `400` bad input (message says what) · `409` t
 | `RESEND_API_KEY` | **Needed for emails.** Same key as the automatic client emails. Without it, bookings still save but nothing is emailed. |
 | `SPA_ALERT_EMAIL` | Who gets the new booking / request alerts, comma-separated. Default `meltawaystt@gmail.com`. |
 | `MAIL_FROM`, `REPLY_TO`, `SALON_PHONE` | Shared with the automatic emails. Defaults: `Melt Aways <hello@meltawaysspa.com>`, `meltawaystt@gmail.com`, none. |
-| `TEST_RECIPIENT` | While set, client confirmations go to this address instead of the client (the spa alert still goes to the spa). Shared with the automatic emails. |
+| `BOOKING_TEST_RECIPIENT` | While set, client confirmations go to this address instead of the client (the spa alert still goes to the spa). Leave unset so clients get them. `TEST_RECIPIENT` no longer affects this function; it only holds back the automatic emails. |
 | `ALLOWED_ORIGINS` | Only these websites may call the function. Leave unset to allow any site, which is fine while testing only. |
 | `SALON_UTC_OFFSET` | Time zone used for `?date=`. Default `-04:00`. |
 | `WEBSITE_BOOKING_SECRET` | Requires an `x-booking-secret` header. Use only if Lovable calls this from its own server code; a secret in browser code is visible to anyone. |
