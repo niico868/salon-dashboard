@@ -92,7 +92,6 @@ export function clientEmail(s: Submission, m: MailSettings): Email {
       { p: 'Thank you for booking with Melt Aways. Here are your appointment details:' },
       { rows: [['Treatment', s.service], ['When', when(s.startsAt)], ['Where', ADDRESS]] },
       { p: `Need to change or cancel? Please ${contact}, at least 24 hours before your visit if you can.` },
-      { p: 'We will send you a reminder before your appointment.' },
     ];
   } else {
     const what = s.source === 'consultation' ? 'consultation request' : s.source === 'treatment-finder' ? 'treatment finder answers' : 'message';
